@@ -13,8 +13,7 @@ nf_core_version: 4.2.2
 repository_type: pipeline
 template:
   author: Daniel Lundin
-  description: This pipeline checks sequences for their phylogenetic signal against
-    their taxonomy
+  description: This pipeline checks sequences for their phylogenetic signal against their taxonomy
   force: false
   is_nfcore: true
   name: taxmarker
@@ -24,4 +23,4 @@ template:
     - igenomes
     - gpu
     - fastqc
-  version: 1.0.0
+  version: 1.1.0dev

@@ -54,7 +54,7 @@
                     "python": "3.12.12"
                 },
                 "Workflow": {
-                    "nf-core/taxmarker": "v1.0.0"
+                    "nf-core/taxmarker": "v1.1.0dev"
                 }
             }
         ],
@@ -125,7 +125,7 @@
                     "python": "3.12.12"
                 },
                 "Workflow": {
-                    "nf-core/taxmarker": "v1.0.0"
+                    "nf-core/taxmarker": "v1.1.0dev"
                 }
             }
         ],
@@ -175,7 +175,7 @@
                     "python": "3.12.12"
                 },
                 "Workflow": {
-                    "nf-core/taxmarker": "v1.0.0"
+                    "nf-core/taxmarker": "v1.1.0dev"
                 }
             }
         ],
@@ -246,7 +246,7 @@
                     "python": "3.12.12"
                 },
                 "Workflow": {
-                    "nf-core/taxmarker": "v1.0.0"
+                    "nf-core/taxmarker": "v1.1.0dev"
                 }
             }
         ],
