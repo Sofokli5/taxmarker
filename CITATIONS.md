@@ -34,6 +34,10 @@
 
 > Barbera P, Kozlov AM, Czech L, Morel B, Darriba D, Flouri T, Stamatakis A. EPA-ng: Massively Parallel Evolutionary Placement of Genetic Sequences. Syst Biol. 2019 Mar 1;68(2):365-369. doi: 10.1093/sysbio/syy054. PubMed PMID: 30165689.
 
+- [SATIVA](https://pubmed.ncbi.nlm.nih.gov/27166378/)
+
+> Kozlov AM, Zhang J, Yilmaz P, Glöckner FO, Stamatakis A. Phylogeny-aware identification and correction of taxonomically mislabeled sequences. Nucleic Acids Res. 2016 Jun 20;44(11):5022-33. doi: 10.1093/nar/gkw396. PubMed PMID: 27166378.
+
 - [sativa-epang](https://github.com/Aaramis/sativa-epang)
 
 > Consolidated leave-one-out placement and scoring wrapper around RAxML-NG and EPA-ng, used by this pipeline's `sativaepang/*` modules.
@@ -49,6 +53,10 @@
 - [SeqKit](https://pubmed.ncbi.nlm.nih.gov/27706213/)
 
 > Shen W, Le S, Li Y, Hu F. SeqKit: A Cross-Platform and Ultrafast Toolkit for FASTA/Q File Manipulation. PLoS One. 2016 Oct 5;11(10):e0163962. doi: 10.1371/journal.pone.0163962. PubMed PMID: 27706213; PubMed Central PMCID: PMC5051824.
+
+- [Biopython](https://pubmed.ncbi.nlm.nih.gov/19304878/)
+
+> Cock PJ, Antao T, Chang JT, Chapman BA, Cox CJ, Dalke A, Friedberg I, Hamelryck T, Kauff F, Wilczynski B, de Hoon MJ. Biopython: freely available Python tools for computational molecular biology and bioinformatics. Bioinformatics. 2009 Jun 1;25(11):1422-3. doi: 10.1093/bioinformatics/btp163. PubMed PMID: 19304878.
 
 ## Software packaging/containerisation tools
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
 """Divide a constrained tree search into independent parts, and graft the part trees back together.
 
 split: the parts are chosen bottom-up on the partition tree (default: the constraint tree). A node holding more than
