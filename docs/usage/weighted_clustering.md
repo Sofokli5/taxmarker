@@ -11,8 +11,9 @@ Three parameters control this, all optional:
   Omit entirely and every sequence is weight 1, which degrades to "pick the longest sequence per (cluster, taxon) pair".
   The clustering logic itself is generic and doesn't care where the weights came from -- see `--upstream` below for a way to compute it automatically instead of supplying it directly.
 - `--min_weight`: an absolute cutoff applied before clustering.
-  Sequences below it are excluded outright, regardless of `--sequence_weights`.
-  Has no effect unless both this and `--sequence_weights` are set -- relative per-cluster selection alone can't exclude a badly-mislabeled sequence that never co-clusters with anything (e.g. a singleton cluster).
+  Sequences with a lower weight are excluded outright.
+  It applies to every weight: from `--sequence_weights`, from `--upstream`, and the default weight of 1, so a cutoff above 1 without a weight table excludes everything.
+  It is the only way to exclude a badly-mislabeled sequence that never co-clusters with anything (e.g. a singleton cluster): relative per-cluster selection alone can't.
 - `--cluster_identity`: the [VSEARCH](https://github.com/torognes/vsearch) clustering identity threshold, 0-1, default `1.0`.
   The default is a safe no-op: pure dereplication of exact/near-identical duplicates.
   Lower it for more aggressive input-size reduction on very large datasets.
