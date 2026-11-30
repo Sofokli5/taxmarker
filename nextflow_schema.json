@@ -30,27 +30,6 @@
                     "help_text": "Unaligned content is aligned automatically: via hmmalign if --hmm is given, otherwise with MAFFT. See --hmm/--hmm_name and the usage page on aligning the sequences.",
                     "fa_icon": "fas fa-file-alt"
                 },
-                "hmm": {
-                    "type": "string",
-                    "format": "file-path",
-                    "exists": true,
-                    "description": "Path to an HMM profile database, used to align --sequences via hmmalign if it turns out to be unaligned. Without it, unaligned input is aligned with MAFFT.",
-                    "help_text": "Not needed if --sequences is already a multiple sequence alignment (detected automatically). Unaligned input without an HMM is aligned with MAFFT in a single job, which suits up to some thousands of sequences; give an HMM for larger inputs. If the database holds more than one named profile, also set --hmm_name.",
-                    "fa_icon": "fas fa-dna"
-                },
-                "hmm_name": {
-                    "type": "string",
-                    "description": "Name of the specific profile to use from --hmm, if that database holds more than one (e.g. Barrnap's databases hold one profile per rRNA gene).",
-                    "fa_icon": "fas fa-tag"
-                },
-                "align_chunk_size": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "default": 10000,
-                    "description": "Number of sequences each hmmalign job aligns, when --sequences is unaligned.",
-                    "help_text": "hmmalign needs about 60 kB of memory per sequence, so one job for hundreds of thousands of sequences needs tens of GB. The chunks are masked to the profile's match-state columns and concatenated in input order, so the alignment does not depend on this value.",
-                    "fa_icon": "fas fa-layer-group"
-                },
                 "seqgrep": {
                     "type": "string",
                     "description": "Keep only --sequences records whose whole FASTA header matches this pattern, dropping the rest before anything else runs.",
@@ -65,6 +44,32 @@
                     "fa_icon": "fas fa-scissors",
                     "pattern": "^[^']*$"
                 },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "email": {
+                    "type": "string",
+                    "description": "Email address for completion summary.",
+                    "fa_icon": "fas fa-envelope",
+                    "help_text": "Set this parameter to your e-mail address to get a summary e-mail with details of the run sent to you when the workflow exits. If set in your user config file (`~/.nextflow/config`) then you don't need to specify this on the command line for every run.",
+                    "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"
+                },
+                "multiqc_title": {
+                    "type": "string",
+                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
+                    "fa_icon": "fas fa-file-signature"
+                }
+            }
+        },
+        "upstream_options": {
+            "title": "Upstream data source options",
+            "type": "object",
+            "fa_icon": "fas fa-database",
+            "description": "Use metadata from the database the sequences came from, e.g. GTDB, to weight sequences.",
+            "properties": {
                 "upstream": {
                     "type": "string",
                     "enum": ["GTDB"],
@@ -86,7 +91,15 @@
                     "description": "GTDB archaeal (ar53) genome metadata table (gzip-ok). Required (with/without --gtdb_bac120_metadata) when --upstream is 'GTDB'.",
                     "help_text": "GTDB's own per-release `ar53_metadata_*.tsv[.gz]` file, unmodified. See nf-core/taxmarker#15 for the weight formula this feeds.",
                     "fa_icon": "fas fa-table"
-                },
+                }
+            }
+        },
+        "weighted_clustering_options": {
+            "title": "Weighted clustering options",
+            "type": "object",
+            "fa_icon": "fas fa-object-group",
+            "description": "Reduce the input to one representative sequence per cluster and taxon before anything downstream sees it.",
+            "properties": {
                 "skip_clustering": {
                     "type": "boolean",
                     "description": "Skip WEIGHTED_CLUSTERING entirely and run every sequence straight through, unclustered.",
@@ -102,7 +115,7 @@
                 },
                 "min_weight": {
                     "type": "number",
-                    "description": "Absolute weight cutoff: sequences below this are excluded before clustering, regardless of --sequence_weights. Unset by default -- has no effect unless both this and --sequence_weights are given.",
+                    "description": "Absolute weight cutoff: sequences with a lower weight are excluded before clustering. Sequences without a weight from --sequence_weights or --upstream have weight 1. Unset by default.",
                     "help_text": "Relative per-cluster selection alone can't exclude a badly-mislabeled sequence that never co-clusters with a competitor (e.g. a singleton cluster) -- this cutoff is the only mechanism that can. No default at the generic-mechanism level, by design: whichever weight-producing translation supplies --sequence_weights (e.g. a GTDB-specific one) is responsible for recommending its own cutoff, calibrated to its own scale.",
                     "fa_icon": "fas fa-cut"
                 },
@@ -114,7 +127,15 @@
                     "description": "VSEARCH clustering identity threshold (0-1) applied before representative selection.",
                     "help_text": "1.0 (the default) is a safe no-op: pure dereplication of exact/near-identical duplicates. Lower it for more aggressive input-size reduction on very large datasets.",
                     "fa_icon": "fas fa-object-group"
-                },
+                }
+            }
+        },
+        "raxtax_prefilter_options": {
+            "title": "raxtax prefilter options",
+            "type": "object",
+            "fa_icon": "fas fa-filter",
+            "description": "Flag severely mislabelled sequences with a fast raxtax self-classification before alignment and placement.",
+            "properties": {
                 "skip_raxtax": {
                     "type": "boolean",
                     "description": "Skip the raxtax prefilter and run every sequence straight through the full EPA-ng-based placement pipeline.",
@@ -135,19 +156,35 @@
                     "description": "Minimum raxtax confidence at `--raxtax_filter_rank` for a disagreement to be flagged as a mislabel.",
                     "help_text": "Sequences raxtax is less sure about are not flagged and go on to EPA-ng placement, which checks them anyway.",
                     "fa_icon": "fas fa-percentage"
+                }
+            }
+        },
+        "alignment_options": {
+            "title": "Alignment and alignment filter options",
+            "type": "object",
+            "fa_icon": "fas fa-align-left",
+            "description": "Align unaligned input, and drop sequences too short or incomplete to place reliably.",
+            "properties": {
+                "hmm": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Path to an HMM profile database, used to align --sequences via hmmalign if it turns out to be unaligned. Without it, unaligned input is aligned with MAFFT.",
+                    "help_text": "Not needed if --sequences is already a multiple sequence alignment (detected automatically). Unaligned input without an HMM is aligned with MAFFT in a single job, which suits up to some thousands of sequences; give an HMM for larger inputs. If the database holds more than one named profile, also set --hmm_name.",
+                    "fa_icon": "fas fa-dna"
                 },
-                "export_n_per_species": {
-                    "type": ["string", "integer"],
-                    "pattern": "^\\s*(\\d+|all)(\\s*,\\s*(\\d+|all))*\\s*$",
-                    "description": "Export reference FASTA files with at most this many sequences per species, e.g. `1,5,all` for one set of files per number, `all` meaning no limit.",
-                    "help_text": "Each number gives three gzipped FASTA files in `export/`: one for DADA2's `addSpecies()`, one for its `assignTaxonomy()`, and one keeping the original headers. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
-                    "fa_icon": "fas fa-file-export"
+                "hmm_name": {
+                    "type": "string",
+                    "description": "Name of the specific profile to use from --hmm, if that database holds more than one (e.g. Barrnap's databases hold one profile per rRNA gene).",
+                    "fa_icon": "fas fa-tag"
                 },
-                "run_reference": {
-                    "type": "boolean",
-                    "description": "Build a reference phylogeny and model for phylogenetic placement of new sequences, from one sequence per species.",
-                    "help_text": "The sequences are the ones in the one-per-species export (`export/*.n1.*`, which is written even without --export_n_per_species), taken from the alignment. The tree is built under the taxonomy constraint, like the one the placement test uses, and RAxML-NG selects the model unless --raxmlng_model names one. The tree, model, alignment and taxonomy go to `export/`. This is a second RAxML-NG search.",
-                    "fa_icon": "fas fa-tree"
+                "align_chunk_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 10000,
+                    "description": "Number of sequences each hmmalign job aligns, when --sequences is unaligned.",
+                    "help_text": "hmmalign needs about 60 kB of memory per sequence, so one job for hundreds of thousands of sequences needs tens of GB. The chunks are masked to the profile's match-state columns and concatenated in input order, so the alignment does not depend on this value.",
+                    "fa_icon": "fas fa-layer-group"
                 },
                 "skip_gapfilter": {
                     "type": "boolean",
@@ -181,7 +218,15 @@
                     "description": "For hmmalign-derived input: keep the best-covered sequence of any taxon that has none at or above --min_profile_cover, if it covers at least this proportion of the profile.",
                     "help_text": "Many taxa, especially those known only from MAGs, have only partial 16S sequences. A fragment still carries phylogenetic signal, so this keeps one per taxon rather than losing the taxon altogether. Set it to --min_profile_cover or higher to disable the rescue.",
                     "fa_icon": "fas fa-life-ring"
-                },
+                }
+            }
+        },
+        "sativa_options": {
+            "title": "Phylogenetic placement (SATIVA) options",
+            "type": "object",
+            "fa_icon": "fas fa-tree",
+            "description": "Build the reference tree and flag sequences whose leave-one-out placement disagrees with their taxonomy.",
+            "properties": {
                 "skip_sativa": {
                     "type": "boolean",
                     "description": "Skip the phylogenetic placement subworkflow (reference tree, leave-one-out placement, scoring) entirely.",
@@ -200,12 +245,6 @@
                     "default": "DNA",
                     "description": "RAxML-NG model for the reference tree, for example GTR+FO+I+R10. The default DNA runs model selection first.",
                     "help_text": "Any model string RAxML-NG accepts for --model. A fixed model skips model selection, which can take a quarter or more of the tree building time on large alignments.",
-                    "fa_icon": "fas fa-project-diagram"
-                },
-                "raxmlng_reference_model": {
-                    "type": "string",
-                    "description": "RAxML-NG model for the tree built by --run_reference, for example GTR+FO+I+R10. Unset uses --raxmlng_model.",
-                    "help_text": "Any model string RAxML-NG accepts for --model; DNA runs model selection. It is separate from --raxmlng_model so that the tree used for the placement test and the reference tree can be built under different models.",
                     "fa_icon": "fas fa-project-diagram"
                 },
                 "raxmlng_fast": {
@@ -270,24 +309,33 @@
                     "description": "Number of leave-one-out folds each placement job places. Unset places them all in one job.",
                     "help_text": "The number of jobs follows from this and the fold count, so no job is ever handed an empty range. Results are merged before scoring and do not depend on this value, so it is purely a way to trade more, smaller jobs for fewer, longer ones: wall time per job scales with the folds it places, and peak memory with how many run at once.",
                     "fa_icon": "fas fa-layer-group"
+                }
+            }
+        },
+        "reference_export_options": {
+            "title": "Reference export options",
+            "type": "object",
+            "fa_icon": "fas fa-file-export",
+            "description": "Export the cleaned sequences as reference files, and optionally a reference tree for phylogenetic placement.",
+            "properties": {
+                "export_n_per_species": {
+                    "type": ["string", "integer"],
+                    "pattern": "^\\s*(\\d+|all)(\\s*,\\s*(\\d+|all))*\\s*$",
+                    "description": "Export reference FASTA files with at most this many sequences per species, e.g. `1,5,all` for one set of files per number, `all` meaning no limit.",
+                    "help_text": "Each number gives three gzipped FASTA files in `export/`: one for DADA2's `addSpecies()`, one for its `assignTaxonomy()`, and one keeping the original headers. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
+                    "fa_icon": "fas fa-file-export"
                 },
-                "outdir": {
-                    "type": "string",
-                    "format": "directory-path",
-                    "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
-                    "fa_icon": "fas fa-folder-open"
+                "run_reference": {
+                    "type": "boolean",
+                    "description": "Build a reference phylogeny and model for phylogenetic placement of new sequences, from one sequence per species.",
+                    "help_text": "The sequences are the ones in the one-per-species export (`export/*.n1.*`, which is written even without --export_n_per_species), taken from the alignment. The tree is built under the taxonomy constraint, like the one the placement test uses, and RAxML-NG selects the model unless --raxmlng_model names one. The tree, model, alignment and taxonomy go to `export/`. This is a second RAxML-NG search.",
+                    "fa_icon": "fas fa-tree"
                 },
-                "email": {
+                "raxmlng_reference_model": {
                     "type": "string",
-                    "description": "Email address for completion summary.",
-                    "fa_icon": "fas fa-envelope",
-                    "help_text": "Set this parameter to your e-mail address to get a summary e-mail with details of the run sent to you when the workflow exits. If set in your user config file (`~/.nextflow/config`) then you don't need to specify this on the command line for every run.",
-                    "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"
-                },
-                "multiqc_title": {
-                    "type": "string",
-                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
-                    "fa_icon": "fas fa-file-signature"
+                    "description": "RAxML-NG model for the tree built by --run_reference, for example GTR+FO+I+R10. Unset uses --raxmlng_model.",
+                    "help_text": "Any model string RAxML-NG accepts for --model; DNA runs model selection. It is separate from --raxmlng_model so that the tree used for the placement test and the reference tree can be built under different models.",
+                    "fa_icon": "fas fa-project-diagram"
                 }
             }
         },
@@ -445,6 +493,24 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/upstream_options"
+        },
+        {
+            "$ref": "#/$defs/weighted_clustering_options"
+        },
+        {
+            "$ref": "#/$defs/raxtax_prefilter_options"
+        },
+        {
+            "$ref": "#/$defs/alignment_options"
+        },
+        {
+            "$ref": "#/$defs/sativa_options"
+        },
+        {
+            "$ref": "#/$defs/reference_export_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

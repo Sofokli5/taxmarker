@@ -78,6 +78,9 @@ for record in records:
     else:
         excluded.append((record.id, weight))
 
+if not kept:
+    sys.exit(f"No sequence has a weight of at least --min_weight {min_weight}. Sequences without a weight from --sequence_weights or --upstream have weight 1.")
+
 kept_names = {record.id for record in kept}
 
 with open(out_taxonomy, 'w') as fh:

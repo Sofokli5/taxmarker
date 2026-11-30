@@ -43,6 +43,27 @@ nextflow_process {
 
     }
 
+    test("no weight table -- a cutoff above the default weight of 1 excludes everything and fails") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('test', '.tax')
+                tax.text = 'SeqA\\td__X;p__A\\n' + 'SeqB\\td__X;p__B\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>SeqA\\nACGT\\n>SeqB\\nACGT\\n'
+                input[0] = [ [ id:'test' ], file(tax.toString()), file(seq.toString()), [], 2.0 ]
+                """
+            }
+        }
+
+        then {
+            assert process.failed
+            assert process.errorReport.contains('No sequence has a weight of at least --min_weight 2.0')
+        }
+
+    }
+
     test("weight table -- below-threshold sequences excluded, missing entries default to 1") {
 
         when {
