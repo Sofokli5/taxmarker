@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
+- [#NN](https://github.com/nf-core/taxmarker/pull/NN) RAxML-NG no longer aborts a tree evaluation or model selection on its start-up check for oversubscribed cores, as tree searches already did (by @erikrikarddaniel)
+
 ### `Dependencies`
 
 ### `Deprecated`
