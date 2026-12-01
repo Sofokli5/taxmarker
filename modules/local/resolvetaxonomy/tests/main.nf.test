@@ -301,7 +301,7 @@ nextflow_process {
                 ].join('\\n') + '\\n'
                 def names = ['GenusAndSpecies', 'SpOnly', 'SpDot', 'Unidentified', 'FamilyToSpecies', 'AllPlaceholders', 'NoPrefix', 'InteriorIncertae', 'GtdbPlaceholder', 'SpSpace', 'SpSpaceDot', 'TwoLetterPrefix', 'SimilarRealNames', 'SpNov', 'SpNumbered', 'Spp', 'SppDot', 'SppSpace', 'SppSpaceDot', 'SppNumbered', 'SppInName']
                 def fasta = File.createTempFile('resolvetaxonomy_unresolved', '.fasta')
-                fasta.text = names.collect { ">\\${it}\\nACGT\\n" }.join()
+                fasta.text = names.collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
@@ -393,7 +393,7 @@ nextflow_process {
                     'BlankStillTrimmed\\td__A;p__B;c__C;o__O;f__F;g__;s__',
                 ].join('\\n') + '\\n'
                 def fasta = File.createTempFile('resolvetaxonomy_pattern', '.fasta')
-                fasta.text = ['Uncultured', 'WithSpace', 'SpKept', 'IncertaeKept', 'BlankStillTrimmed'].collect { ">\\${it}\\nACGT\\n" }.join()
+                fasta.text = ['Uncultured', 'WithSpace', 'SpKept', 'IncertaeKept', 'BlankStillTrimmed'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = '(?i)^uncultured|environmental sample'
                 input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
@@ -431,7 +431,7 @@ nextflow_process {
                     'MatchAll\\tk__V;p__A_sp',
                 ].join('\\n') + '\\n'
                 def fasta = File.createTempFile('resolvetaxonomy_root', '.fasta')
-                fasta.text = ['RootPlaceholder', 'AllUnidentified', 'MatchAll'].collect { ">\\${it}\\nACGT\\n" }.join()
+                fasta.text = ['RootPlaceholder', 'AllUnidentified', 'MatchAll'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
@@ -488,7 +488,7 @@ nextflow_process {
                     'Empty\\td__A;p__B;c__C;o__O;f__F;g__;s__',
                 ].join('\\n') + '\\n'
                 def fasta = File.createTempFile('resolvetaxonomy_nopattern', '.fasta')
-                fasta.text = ['Placeholders', 'Empty'].collect { ">\\${it}\\nACGT\\n" }.join()
+                fasta.text = ['Placeholders', 'Empty'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = ''
                 input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
@@ -539,6 +539,41 @@ nextflow_process {
                 { assert taxonomy == ['Named\td__A;p__B;c__C'] },
                 { assert ids == ['>Named'] },
                 { assert warnings.contains('Blank') && warnings.contains('Placeholders') && warnings.contains('NoLineage') },
+            )
+        }
+
+    }
+
+    test("taxmarker - taxonomy rows without a sequence are dropped, with a warning") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('resolvetaxonomy_extra', '.tax')
+                tax.text = [
+                    'Kept\\td__A;p__B;c__C',
+                    'NotInSequences\\td__A;p__B;c__D',
+                    'AlsoNotInSequences\\td__A;p__E',
+                ].join('\\n') + '\\n'
+                def fasta = File.createTempFile('resolvetaxonomy_extra', '.fasta')
+                fasta.text = '>Kept\\nACGT\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def taxonomy = path(process.out.taxonomy[0][1]).readLines()
+            def ids = path(process.out.sequences[0][1]).readLines().findAll { it.startsWith('>') }
+            def warnings = path(process.out.warnings[0][1]).text
+
+            assertAll(
+                { assert taxonomy == ['Kept\td__A;p__B;c__C'] },
+                { assert ids == ['>Kept'] },
+                { assert warnings.contains('Ignored 2 --taxonomy row(s)') },
             )
         }
 

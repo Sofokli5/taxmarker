@@ -31,4 +31,24 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("-profile test_fasta --seqgrep with --taxonomy") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                seqgrep = '^U'
+                skip_sativa = true
+            }
+        }
+
+        then {
+            def taxonomy = workflow.success ? path("$outputDir/resolvetaxonomy/user-alignment.resolved.tax").readLines() : []
+            assertAll(
+                { assert workflow.success },
+                { assert taxonomy.size() == 22 },
+                { assert taxonomy.every { it.startsWith('U') } }
+            )
+        }
+    }
 }
