@@ -3,11 +3,7 @@
 import sys
 import argparse
 from Bio import SeqIO
-
-# Alignment gap/missing characters -- same set GAPFILTER and RAXTAXFORMAT use.
-# Real IUPAC ambiguity codes (e.g. N) count as real content, not gaps: they
-# represent an uncertain base call, not an absence of one.
-GAP_CHARS = set('-.?')
+from taxmarker_common import GAP_CHARS
 
 parser = argparse.ArgumentParser()
 parser.add_argument('taxonomy')

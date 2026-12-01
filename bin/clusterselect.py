@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from stev004, and released under the MIT license, as part of nf-core/taxmarker.
 import gzip
-import re
 import sys
 from Bio import SeqIO
+from taxmarker_common import sanitize, GAP_CHARS
 
 taxonomy_in, sequences_in, uc_in, weights_in, out_taxonomy, out_sequences, out_selection = sys.argv[1:8]
-
-# `sequences_in` isn't guaranteed unaligned (see WEIGHTFILTER) -- score on the
-# biological (non-gap) length, not raw string length, or an alignment's fixed column
-# count would make every candidate the same "length" and the score collapse to weight
-# alone.
-GAP_CHARS = set('-.?')
-
-# Must match CHECKNAMECONSISTENCY, which renamed the sequences the weight table names.
-UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
 
 # Absent --sequence_weights: every sequence defaults to weight 1 (the multiplicative
 # identity) -- see nf-core/taxmarker#15.
@@ -27,7 +18,7 @@ if weights_in:
             if not line:
                 continue
             seq_id, weight = line.split('\t')
-            weights[UNSAFE_CHARS.sub('_', seq_id)] = float(weight)
+            weights[sanitize(seq_id)] = float(weight)
 
 taxonomy = {}
 with open(taxonomy_in) as fh:
@@ -64,6 +55,10 @@ for seq_id, cluster_id in cluster_of.items():
     taxon = taxonomy.get(seq_id)
     if taxon is None:
         continue
+    # `sequences_in` isn't guaranteed unaligned (see WEIGHTFILTER) -- score on the
+    # biological (non-gap) length, not raw string length, or an alignment's fixed column
+    # count would make every candidate the same "length" and the score collapse to weight
+    # alone.
     length = sum(1 for ch in str(records[seq_id].seq) if ch not in GAP_CHARS)
     weight = weights.get(seq_id, 1.0)
     groups.setdefault((cluster_id, taxon), []).append([seq_id, length, weight, None])

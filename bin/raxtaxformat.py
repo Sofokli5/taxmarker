@@ -2,6 +2,7 @@
 # Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
 import sys
 from Bio import SeqIO
+from taxmarker_common import GAP_CHARS
 
 alignment, taxonomy, out_fasta = sys.argv[1:4]
 
@@ -11,7 +12,7 @@ alignment, taxonomy, out_fasta = sys.argv[1:4]
 # not an alignment gap. U/u (RNA uracil) is normalised to T/t: raxtax's
 # parser only understands DNA and panics on 'U' (observed on this pipeline's
 # own RNA test data), but U and T represent the same base for classification.
-SEQ_TRANSLATION = str.maketrans({c: None for c in '-.?'} | {'U': 'T', 'u': 't'})
+SEQ_TRANSLATION = str.maketrans({c: None for c in GAP_CHARS} | {'U': 'T', 'u': 't'})
 
 tax = {}
 with open(taxonomy) as fh:

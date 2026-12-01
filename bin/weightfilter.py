@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from stev004, and released under the MIT license, as part of nf-core/taxmarker.
 import gzip
-import re
 import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
+from taxmarker_common import sanitize, GAP_CHARS
 
 taxonomy_in, sequences_in, weights_in, min_weight, out_taxonomy, out_sequences, out_ungapped, out_excluded = sys.argv[1:9]
 min_weight = float(min_weight)
@@ -18,10 +18,7 @@ def opener(path):
 # ungapped copy alongside the untouched original: degapping every kept record in place
 # would make already-aligned input look unaligned to ENSURE_ALIGNED's own length-based
 # detection once representatives are picked back out downstream.
-GAP_CHARS = str.maketrans({c: None for c in '-.?'})
-
-# Must match CHECKNAMECONSISTENCY, which renamed the sequences the weight table names.
-UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
+DEGAP = str.maketrans({c: None for c in GAP_CHARS})
 
 # Absent --sequence_weights: every sequence defaults to weight 1 (the multiplicative
 # identity), not an imposed scale -- see nf-core/taxmarker#15.
@@ -33,7 +30,7 @@ if weights_in:
             if not line:
                 continue
             seq_id, weight = line.split('\t')
-            weights[UNSAFE_CHARS.sub('_', seq_id)] = float(weight)
+            weights[sanitize(seq_id)] = float(weight)
 
 tax_rows = []
 with open(taxonomy_in) as fh:
@@ -71,7 +68,7 @@ def ungapped(record):
     # go through str explicitly to just strip gap characters. Copy the record rather
     # than mutating it, since `kept` (with gaps intact) was already written above.
     ungapped_record = record[:]
-    ungapped_record.seq = Seq(str(record.seq).translate(GAP_CHARS))
+    ungapped_record.seq = Seq(str(record.seq).translate(DEGAP))
     return ungapped_record
 
 SeqIO.write((ungapped(record) for record in kept), out_ungapped, 'fasta')

@@ -5,13 +5,11 @@ import gzip
 import re
 import sys
 from Bio import SeqIO
+from taxmarker_common import sanitize, GAP_CHARS
 
 sequences_in, taxonomy_in, selection_in, verified_in, mislabels_in, prefix = sys.argv[1:7]
 counts = [None if n == 'all' else int(n) for n in sys.argv[7:]]
 
-# Must match CHECKNAMECONSISTENCY, which renamed every sequence the other inputs name.
-UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
-GAP_CHARS = '-.?'
 
 def opener(path):
     return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
@@ -35,7 +33,7 @@ with opener(sequences_in) as fh:
         seq = str(record.seq)
         for ch in GAP_CHARS:
             seq = seq.replace(ch, '')
-        records[UNSAFE_CHARS.sub('_', record.id)] = (record.description, seq)
+        records[sanitize(record.id)] = (record.description, seq)
 
 verified = read_names(verified_in)
 flagged = set()

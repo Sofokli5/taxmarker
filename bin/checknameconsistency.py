@@ -1,22 +1,10 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
-import re
 import sys
 from Bio import SeqIO
+from taxmarker_common import sanitize
 
 taxonomy_in, alignment_in, taxonomy_out, alignment_out = sys.argv[1:5]
-
-# IQTREE's own tree-writer silently replaces almost every non-alphanumeric
-# character with '_' when writing leaf names (empirically confirmed: parens,
-# '~', '#', and everything else tried except '|' and '/' get mangled this
-# way). Left alone here, that would desync alignment/taxonomy names from the
-# tree's leaf names downstream, so match IQTREE's own behaviour up front
-# rather than chasing individual problem characters as they turn up.
-# Copied in clusterselect.py, exportreference.py, gtdbweighttranslate.py and weightfilter.py: change all five together.
-UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
-
-def sanitize(name):
-    return UNSAFE_CHARS.sub('_', name)
 
 def find_duplicates(names):
     seen, dups = set(), set()
