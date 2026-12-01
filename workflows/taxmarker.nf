@@ -51,6 +51,7 @@ workflow TAXMARKER {
     raxmlng_reference_model // value: RAxML-NG model for the --run_reference tree, or null for raxmlng_model
     folds_per_job      // value:   folds each placement job places, or null for all in one
     export_n_per_species // value: comma-separated sequences per species to export (a number or 'all'), or null to skip the export
+    export_species_rank // value:  rank of the species in lineages without rank prefixes, or null for the depth of the deepest lineage
     run_reference      // value:   build the reference tree for phylogenetic placement from the sequences that pass every step?
     run_divided_tree_search // value: search the reference trees in parts and graft them, for large inputs?
     hmm                // value:   path to an HMM profile database, or null/empty to align unaligned input with MAFFT
@@ -350,7 +351,8 @@ workflow TAXMARKER {
                 .combine(ch_taxonomy_for_sativa)
                 .combine(ch_sativa_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]]))
                 .map { seqs, tax, selection, verified, mislabels -> [ [ id: 'user-alignment' ], seqs, tax, selection, verified, mislabels ] },
-            export_counts
+            export_counts,
+            export_species_rank ?: ''
         )
     }
 

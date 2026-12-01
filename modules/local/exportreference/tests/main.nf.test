@@ -46,6 +46,7 @@ nextflow_process {
                     "RS_X_F\\t\${X}\\t\${Y}\\t1.0\\t1.0\\t7\\tsativa\\n"
                 input[0] = [ [ id:'export_test' ], seqs, tax, sel, verified, mis ]
                 input[1] = [ 1, 3, 'all' ]
+                input[2] = ''
                 """
             }
         }
@@ -112,6 +113,7 @@ nextflow_process {
                     "1\\t\${T}\\tT_b\\t100\\t1.0\\t0\\tTrue\\n"
                 input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [] ]
                 input[1] = [ 1 ]
+                input[2] = ''
                 """
             }
         }
@@ -143,6 +145,7 @@ nextflow_process {
                     "1\\t\${T}\\tT_b\\t100\\t1.0\\t0\\tTrue\\n"
                 input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [] ]
                 input[1] = [ 1 ]
+                input[2] = ''
                 """
             }
         }
@@ -175,6 +178,7 @@ nextflow_process {
                     "1\\t\${T}\\tT_mem\\t1466\\t1.002047\\t0\\tFalse\\n"
                 input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [] ]
                 input[1] = [ 1 ]
+                input[2] = ''
                 """
             }
         }
@@ -203,6 +207,7 @@ nextflow_process {
                     "Z_flagged\\t\${Z}\\t\${Z}\\t1.0\\t1.0\\t4\\tsativa\\n"
                 input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, mis ]
                 input[1] = [ 1 ]
+                input[2] = ''
                 """
             }
         }
@@ -234,6 +239,7 @@ nextflow_process {
                 tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
                 input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
                 input[1] = [ 1 ]
+                input[2] = ''
                 """
             }
         }
@@ -267,6 +273,7 @@ nextflow_process {
                 tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
                 input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
                 input[1] = [ 1 ]
+                input[2] = ''
                 """
             }
         }
@@ -291,6 +298,73 @@ nextflow_process {
 
     }
 
+    test("prefix-less lineages that stop at genus get no species name when the species rank is given") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_genus_only")
+                dir.mkdirs()
+                def taxa = [
+                    A: 'Bacteria;Phylum;Family;Gx',
+                    B: 'Bacteria;Phylum;Family;Gy',
+                ]
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = taxa.keySet().collect { n -> ">\${n}\\nACGT\\n" }.join('')
+                def tax = file("\${dir}/checked.tax")
+                tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
+                input[1] = [ 1 ]
+                input[2] = '7'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def ids = { ch -> path(ch[0][1]).linesGzip.findAll { it.startsWith('>') } }
+            assertAll(
+                { assert ids(process.out.general).size() == 2 },
+                { assert ids(process.out.addspecies) == [] },
+            )
+        }
+
+    }
+
+    test("the species rank given sets which two ranks are genus and species, whatever follows") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_species_rank")
+                dir.mkdirs()
+                def taxa = [
+                    OK:       'Bacteria;Phylum;Gx;Gx one',
+                    STRAIN:   'Bacteria;Phylum;Gy;Gy two;strain 7',
+                    GENUS:    'Bacteria;Phylum;Gz',
+                ]
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = taxa.keySet().collect { n -> ">\${n}\\nACGT\\n" }.join('')
+                def tax = file("\${dir}/checked.tax")
+                tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
+                input[1] = [ 1 ]
+                input[2] = '4'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def ids = { ch -> path(ch[0][1]).linesGzip.findAll { it.startsWith('>') } }
+            assertAll(
+                { assert ids(process.out.general).size() == 3 },
+                { assert ids(process.out.addspecies) == [ '>OK Gx one', '>STRAIN Gy two' ] },
+            )
+        }
+
+    }
+
     test("weight x length ranking - stub") {
 
         options "-stub"
@@ -301,6 +375,7 @@ nextflow_process {
                 def (seqs, tax) = ['input.fna', 'checked.tax'].collect { n -> def f = file("\${workDir}/\${n}"); f.text = ''; f }
                 input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
                 input[1] = [ 1, 5, 'all' ]
+                input[2] = ''
                 """
             }
         }

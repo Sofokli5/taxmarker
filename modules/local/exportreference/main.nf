@@ -10,6 +10,7 @@ process EXPORTREFERENCE {
     input:
     tuple val(meta), path(sequences), path(taxonomy), path(selection), path(verified, stageAs: 'verified/*'), path(mislabels)
     val(counts)
+    val(species_rank)
 
     output:
     tuple val(meta), path("*.addSpecies.fna.gz"),     emit: addspecies
@@ -28,7 +29,7 @@ process EXPORTREFERENCE {
     def mislabels_in = mislabels ? "${mislabels}" : ''
     """
     exportreference.py "${sequences}" "${taxonomy}" "${selection_in}" "${verified}" "${mislabels_in}" \\
-        "${prefix}" ${counts.join(' ')}
+        "${prefix}" "${species_rank}" ${counts.join(' ')}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

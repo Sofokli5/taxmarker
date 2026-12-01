@@ -325,6 +325,13 @@
                     "help_text": "Each number gives three gzipped FASTA files in `export/`: one for DADA2's `addSpecies()`, one for its `assignTaxonomy()`, and one keeping the original headers. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
                     "fa_icon": "fas fa-file-export"
                 },
+                "export_species_rank": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "description": "Position of the species in lineages without rank prefixes, for the `addSpecies()` export. Unset uses the depth of the deepest lineage.",
+                    "help_text": "Lineages with rank prefixes (`g__`, `s__`) need no setting. Without prefixes, the genus and species are the two ranks ending at this position, e.g. `7` for `Domain;Phylum;Class;Order;Family;Genus;Species`. Lineages shorter than this position get no `addSpecies()` record. Set it when the deepest lineage stops at the genus, otherwise the family and genus are exported as a species name.",
+                    "fa_icon": "fas fa-sort-numeric-down"
+                },
                 "run_reference": {
                     "type": "boolean",
                     "description": "Build a reference phylogeny and model for phylogenetic placement of new sequences, from one sequence per species.",
