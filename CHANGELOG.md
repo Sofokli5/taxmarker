@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
+- [#115](https://github.com/nf-core/taxmarker/pull/115) `--seqgrep` together with `--taxonomy` no longer stops with `Names in taxonomy but not in alignment`: rows of `--taxonomy` without a sequence in `--sequences` are now ignored, with a warning. Fixes [#103](https://github.com/nf-core/taxmarker/issues/103) (by @erikrikarddaniel)
 - [#113](https://github.com/nf-core/taxmarker/pull/113) `--sequence_weights` IDs with characters that are replaced in sequence names, such as `~`, now match their sequences instead of silently getting the default weight of 1 (by @erikrikarddaniel)
 - [#110](https://github.com/nf-core/taxmarker/pull/110) RAxML-NG no longer aborts a tree evaluation or model selection on its start-up check for oversubscribed cores, as tree searches already did (by @erikrikarddaniel)
 

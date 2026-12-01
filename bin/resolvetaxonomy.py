@@ -74,6 +74,14 @@ if taxonomy_in:
         for line in fh_in:
             name, _, lineage = line.rstrip('\n').partition('\t')
             lineages[name] = trim_lineage(lineage)
+    # --taxonomy may cover more than --sequences, e.g. after --seqgrep.
+    sequence_ids = {record.id for record in records}
+    without_sequence = [name for name in lineages if name not in sequence_ids]
+    if without_sequence:
+        warnings.append(
+            'Ignored ' + str(len(without_sequence)) + ' --taxonomy row(s) whose sequence is not in --sequences.'
+        )
+        lineages = {name: lineage for name, lineage in lineages.items() if name in sequence_ids}
 else:
     missing = [record.id for record in records if not embedded_taxonomy(record)]
     if missing:
