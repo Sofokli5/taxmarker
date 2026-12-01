@@ -101,6 +101,8 @@ filters still run as configured. See `README.md` for the full parameter list.
 - **Parameter schema**: `nextflow_schema.json` defines all pipeline parameters and is used for CLI validation (via nf-schema plugin) and help text generation.
 - **Software versions**: Collected via a `channel.topic("versions")` stream and written to `pipeline_info/nf_core_taxmarker_software_mqc_versions.yml` for MultiQC.
 - **nf-core modules**: Modules under `modules/nf-core/` and subworkflows under `subworkflows/nf-core/` are managed by nf-core tools — do not edit them directly. Custom/local code goes in `subworkflows/local/`.
+- **Local module scripts**: a local module's Python lives in `bin/<module>.py`, called with plain arguments, not inline in `script:`: an inline block or a process template is a Groovy GString and needs every `$` and backslash escaped.
+  Each script starts with an author and licence line.
 - **Tool identity vs. pipeline identity**: `subworkflows/local/sativa/`, `modules/local/sativascore`, `modules/local/sativaloosplit`, and `--skip_sativa` all name the wrapped SATIVA placement algorithm specifically (planned to be proposed upstream as its own nf-core subworkflow) — they are not renamed when the pipeline itself was renamed from `sativa` to `taxmarker`.
 
 ### Container registries
