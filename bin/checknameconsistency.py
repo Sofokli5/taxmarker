@@ -12,6 +12,7 @@ taxonomy_in, alignment_in, taxonomy_out, alignment_out = sys.argv[1:5]
 # way). Left alone here, that would desync alignment/taxonomy names from the
 # tree's leaf names downstream, so match IQTREE's own behaviour up front
 # rather than chasing individual problem characters as they turn up.
+# Copied in clusterselect.py, exportreference.py, gtdbweighttranslate.py and weightfilter.py: change all five together.
 UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
 
 def sanitize(name):
