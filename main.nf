@@ -56,6 +56,7 @@ params {
     min_profile_cover: Float
     min_profile_cover_rescue: Float
     folds_per_job: Integer?
+    export_species_rank: Integer?
     align_chunk_size: Integer
 }
 
