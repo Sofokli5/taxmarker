@@ -101,6 +101,38 @@ nextflow_process {
 
     }
 
+    test("weight table IDs are matched after the same character replacement as the sequence names") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('test', '.tax')
+                tax.text = 'SeqGood\\td__X;p__A\\n' + 'Seq_Bad\\td__X;p__B\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>SeqGood\\nACGT\\n>Seq_Bad\\nACGT\\n'
+                def weights = File.createTempFile('test', '.weights.tsv')
+                weights.text = 'Seq~Bad\\t-200\\n'
+                input[0] = [ [ id:'test' ], file(tax.toString()), file(seq.toString()), file(weights.toString()), 0.0 ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def taxonomy = path(process.out.taxonomy[0][1]).text
+            def excluded = path(process.out.excluded[0][1]).text
+
+            assertAll(
+                // Seq~Bad in the weight table is Seq_Bad in the sequences; at the default weight of 1 it would be kept.
+                { assert !taxonomy.contains('Seq_Bad') },
+                { assert taxonomy.contains('SeqGood') },
+                { assert excluded.contains('Seq_Bad\t-200') },
+            )
+        }
+
+    }
+
     test("gzipped weight table -- read the same as a plain one") {
 
         when {

@@ -113,6 +113,43 @@ nextflow_process {
 
     }
 
+    test("weight table IDs are matched after the same character replacement as the sequence names") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('test', '.tax')
+                tax.text = 'SeqLong\\td__X;p__A\\n' + 'Seq_Short\\td__X;p__A\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>SeqLong\\n' + ('ACGT' * 25) + '\\n' + '>Seq_Short\\n' + ('ACGT' * 12) + 'AC' + '\\n'
+                def weights = File.createTempFile('test', '.weights.tsv')
+                weights.text = 'Seq~Short\\t3\\n'
+                def uc = File.createTempFile('test', '.uc.tsv.gz')
+                def gz = new java.util.zip.GZIPOutputStream(new FileOutputStream(uc))
+                gz.write(('S\\t0\\t100\\t*\\t+\\t0\\t0\\t*\\tSeqLong\\t*\\n' +
+                    'H\\t0\\t50\\t100.0\\t+\\t0\\t0\\t50M\\tSeq_Short\\tSeqLong\\n').getBytes('UTF-8'))
+                gz.close()
+                input[0] = [ [ id:'test' ], file(tax.toString()), file(seq.toString()), file(uc.toString()), file(weights.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def sequences = path(process.out.sequences[0][1]).text
+            def selection = path(process.out.selection[0][1]).text
+
+            assertAll(
+                // Seq~Short in the weight table is Seq_Short in the sequences; at the default weight of 1 the longer sequence would win.
+                { assert sequences.contains('>Seq_Short') },
+                { assert !sequences.contains('>SeqLong') },
+                { assert selection.contains('Seq_Short\t50\t3.000000\t1.500000\tTrue') },
+            )
+        }
+
+    }
+
     test("no weight table -- every sequence defaults to weight 1, longest wins") {
 
         when {

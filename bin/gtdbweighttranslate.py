@@ -5,17 +5,9 @@ import gzip
 import re
 import sys
 from Bio import SeqIO
+from taxmarker_common import sanitize
 
 sequences_in, bac120_in, ar53_in, weights_out = sys.argv[1:5]
-
-# Same substitution CHECKNAMECONSISTENCY applies to every sequence/taxonomy name --
-# duplicated here (not shared) since this runs on the pristine --sequences file,
-# before CHECKNAMECONSISTENCY sees it, to recover the header metadata
-# (accession, contig length) it hasn't stripped yet.
-UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
-
-def sanitize(name):
-    return UNSAFE_CHARS.sub('_', name)
 
 # GTDB's own ssu_all distribution names each record '<accession>~<contig>', e.g.
 # 'RS_GCF_002194975.1~NZ_NHWV01000143.1'. Records without this prefix aren't GTDB
