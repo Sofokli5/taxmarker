@@ -7,6 +7,7 @@ Three parameters control this, all optional:
 
 - `--sequence_weights`: a two-column table (`sequence_id<TAB>weight`) used to break ties when picking a representative.
   Sequences absent from the table default to weight 1.
+  IDs are matched after the same character replacement as the sequence names, so `RS_GCF_002194975.1~NZ_NHWV01000143.1` in the table matches the sequence renamed to `RS_GCF_002194975.1_NZ_NHWV01000143.1`.
   The table can be gzipped.
   Omit entirely and every sequence is weight 1, which degrades to "pick the longest sequence per (cluster, taxon) pair".
   The clustering logic itself is generic and doesn't care where the weights came from -- see `--upstream` below for a way to compute it automatically instead of supplying it directly.

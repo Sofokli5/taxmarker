@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from stev004, and released under the MIT license, as part of nf-core/taxmarker.
 import gzip
+import re
 import sys
 from Bio import SeqIO
 
@@ -11,6 +12,9 @@ taxonomy_in, sequences_in, uc_in, weights_in, out_taxonomy, out_sequences, out_s
 # count would make every candidate the same "length" and the score collapse to weight
 # alone.
 GAP_CHARS = set('-.?')
+
+# Must match CHECKNAMECONSISTENCY, which renamed the sequences the weight table names.
+UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
 
 # Absent --sequence_weights: every sequence defaults to weight 1 (the multiplicative
 # identity) -- see nf-core/taxmarker#15.
@@ -23,7 +27,7 @@ if weights_in:
             if not line:
                 continue
             seq_id, weight = line.split('\t')
-            weights[seq_id] = float(weight)
+            weights[UNSAFE_CHARS.sub('_', seq_id)] = float(weight)
 
 taxonomy = {}
 with open(taxonomy_in) as fh:

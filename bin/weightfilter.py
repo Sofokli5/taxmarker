@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from stev004, and released under the MIT license, as part of nf-core/taxmarker.
 import gzip
+import re
 import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
@@ -19,6 +20,9 @@ def opener(path):
 # detection once representatives are picked back out downstream.
 GAP_CHARS = str.maketrans({c: None for c in '-.?'})
 
+# Must match CHECKNAMECONSISTENCY, which renamed the sequences the weight table names.
+UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
+
 # Absent --sequence_weights: every sequence defaults to weight 1 (the multiplicative
 # identity), not an imposed scale -- see nf-core/taxmarker#15.
 weights = {}
@@ -29,7 +33,7 @@ if weights_in:
             if not line:
                 continue
             seq_id, weight = line.split('\t')
-            weights[seq_id] = float(weight)
+            weights[UNSAFE_CHARS.sub('_', seq_id)] = float(weight)
 
 tax_rows = []
 with open(taxonomy_in) as fh:
