@@ -58,6 +58,9 @@ main.nf
         validates params, resolves --taxonomy/--sequences into channels
   └── NFCORE_TAXMARKER
         └── TAXMARKER            (workflows/taxmarker.nf)  ← main logic lives here
+              ├── SEQKIT_GREP           (modules/nf-core/seqkit/grep/) -- optional, --seqgrep
+              │     to enable; keeps only the --sequences records whose header matches, before
+              │     anything else runs
               ├── RESOLVETAXONOMY       (modules/local/resolvetaxonomy/) -- from --taxonomy,
               │     or derived from --sequences record headers if omitted (GTDB-style)
               ├── CHECKNAMECONSISTENCY  (modules/local/checknameconsistency/) -- validates
@@ -67,9 +70,9 @@ main.nf
               │     --upstream 'GTDB' to enable; computes --sequence_weights automatically
               │     from GTDB genome metadata, runs on the pristine pre-RESOLVETAXONOMY
               │     sequences (needs the raw accession/header, not yet sanitised/stripped)
-              ├── WEIGHTED_CLUSTERING   (subworkflows/local/weighted_clustering/) -- reduce
-              │     the input to one representative per (cluster, taxon) pair before
-              │     raxtax/alignment/placement all see it (see nf-core/taxmarker#15)
+              ├── WEIGHTED_CLUSTERING   (subworkflows/local/weighted_clustering/) -- optional,
+              │     --skip_clustering to disable; reduce the input to one representative per
+              │     (cluster, taxon) pair before raxtax/alignment/placement all see it
               ├── RAXTAX_PREFILTER      (subworkflows/local/raxtax_prefilter/) -- optional,
               │     --skip_raxtax to disable; fast raxtax self-classification triage on
               │     unaligned sequences that flags severely mislabeled sequences before
@@ -83,7 +86,15 @@ main.nf
               │     input, PROFILECOVER for hmmalign-derived); each has its own skip flag
               ├── SATIVA (subworkflows/local/sativa/) -- optional, --skip_sativa to disable;
               │     builds the reference tree with RAxML-NG, delegates leave-one-out
-              │     placement/scoring to Auguste Gardette's sativa-epang fork (EPA-ng-based)
+              │     placement/scoring to Auguste Gardette's sativa-epang fork (EPA-ng-based);
+              │     --run_divided_tree_search searches the tree in parts and grafts them
+              │     (subworkflows/local/divided_tree_search/)
+              ├── EXPORTREFERENCE       (modules/local/exportreference/) -- optional,
+              │     --export_n_per_species to enable; exports the sequences that passed every
+              │     check, N per species, for DADA2 and similar classifiers
+              ├── KEEPNAMES / TAXONOMY2PHYLOGENY_REFERENCE (modules/local/keepnames/,
+              │     subworkflows/local/taxonomy2phylogeny/) -- optional, --run_reference to
+              │     enable; builds a reference tree from the one-per-species export
               └── MULTIQC               (modules/nf-core/multiqc/)
   └── PIPELINE_COMPLETION        (subworkflows/local/utils_nfcore_taxmarker_pipeline/main.nf)
         sends email / completion summary
@@ -98,13 +109,15 @@ filters still run as configured. See `README.md` for the full parameter list.
 - **Module arguments**: Pass extra CLI flags to tools via `ext.args` in `conf/modules.config`, not in the module itself.
 - **Output paths**: Default publish rule in `conf/modules.config` derives directory from the process name (e.g., `RESOLVETAXONOMY` → `outdir/resolvetaxonomy/`). Override per-process with a `publishDir` block.
 - **Input**: No samplesheet -- `--sequences` (phylip/clustal/fasta, aligned or not) and an optional `--taxonomy` (TSV; derived from `--sequences` headers if omitted, GTDB-style). Validated implicitly by `RESOLVETAXONOMY`/`CHECKNAMECONSISTENCY`, not a JSON schema file.
+- **Params flow in as values**: `main.nf` passes `params.*` into `workflows/taxmarker.nf` through `take:`, and nothing below reads `params.*` directly.
+  The one exception is `conf/modules.config`, which reads tool-tuning params for `ext.args`.
 - **Parameter schema**: `nextflow_schema.json` defines all pipeline parameters and is used for CLI validation (via nf-schema plugin) and help text generation.
 - **Software versions**: Collected via a `channel.topic("versions")` stream and written to `pipeline_info/nf_core_taxmarker_software_mqc_versions.yml` for MultiQC.
 - **nf-core modules**: Modules under `modules/nf-core/` and subworkflows under `subworkflows/nf-core/` are managed by nf-core tools — do not edit them directly. Custom/local code goes in `subworkflows/local/`.
 - **Local module scripts**: a local module's Python lives in `bin/<module>.py`, called with plain arguments, not inline in `script:`: an inline block or a process template is a Groovy GString and needs every `$` and backslash escaped.
   Each script starts with an author and licence line.
   Constants more than one script needs (the name-character replacement, the gap characters) live once in `bin/taxmarker_common.py` and are imported.
-- **Tool identity vs. pipeline identity**: `subworkflows/local/sativa/`, `modules/local/sativascore`, `modules/local/sativaloosplit`, and `--skip_sativa` all name the wrapped SATIVA placement algorithm specifically (planned to be proposed upstream as its own nf-core subworkflow) — they are not renamed when the pipeline itself was renamed from `sativa` to `taxmarker`.
+- **Tool identity vs. pipeline identity**: `subworkflows/local/sativa/`, `modules/local/sativaepang/`, and `--skip_sativa` all name the wrapped SATIVA placement algorithm specifically (planned to be proposed upstream as its own nf-core subworkflow) — they are not renamed when the pipeline itself was renamed from `sativa` to `taxmarker`.
 
 ### Container registries
 
