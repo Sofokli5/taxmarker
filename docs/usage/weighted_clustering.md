@@ -68,3 +68,5 @@ The penalty magnitude at each rank is deliberately larger than the maximum plaus
 
 GTDB and SILVA independently revise taxonomic nomenclature over time (e.g. `Desulfobacterota`/`Thermodesulfobacteriota` are the same phylum under different names), so a naive name comparison would double-count nomenclature drift as contamination signal.
 To avoid this, synonym sets are built per rank from isolate-only GTDB/SILVA co-occurrence in the same metadata file: a SILVA name occurring for at least 5% of a GTDB name's isolate rows at a given rank is treated as an accepted synonym there, checked empirically against real GTDB r226 data (true synonyms sit at ~90-100% co-occurrence, genuine errors under ~1%).
+A GTDB name without isolate genomes, which includes every taxon known only from metagenome-assembled genomes, has no synonym set, so its genomes are not penalised at that rank, whatever SILVA calls it.
+A SILVA name identical to the GTDB name is never a mismatch either.
