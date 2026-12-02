@@ -20,10 +20,7 @@ process CHECKNAMECONSISTENCY {
 
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
-    // Output names must differ from the input taxonomy/alignment filenames: Nextflow
-    // stages inputs as symlinks, and Python's open(path, 'w') follows a symlink rather
-    // than replacing it, so reusing the input's exact name would silently overwrite the
-    // original source file through the symlink.
+    // Output names must differ from the inputs: staged inputs are symlinks and open(path, 'w') would write through to the source file.
     """
     checknameconsistency.py "${taxonomy}" "${alignment}" "${prefix}.checked.tax" "${prefix}.checked.${alignment.extension}"
 

@@ -9,11 +9,7 @@ from taxmarker_common import sanitize
 
 sequences_in, bac120_in, ar53_in, weights_out = sys.argv[1:5]
 
-# GTDB's own ssu_all distribution names each record '<accession>~<contig>', e.g.
-# 'RS_GCF_002194975.1~NZ_NHWV01000143.1'. Records without this prefix aren't GTDB
-# genome-derived (or are a format this translation doesn't recognise) and are left
-# out of the table entirely -- WEIGHTFILTER already treats a missing entry as
-# weight 1, so this degrades gracefully on mixed/non-GTDB input.
+# Records not named '<accession>~<contig>' (e.g. 'RS_GCF_002194975.1~NZ_NHWV01000143.1') get no entry; WEIGHTFILTER treats a missing entry as weight 1.
 ACCESSION_RE = re.compile(r'^(RS_|GB_)(GCF|GCA)_[0-9.]+')
 CONTIG_LEN_RE = re.compile(r'\[contig_len=(\d+)\]')
 
@@ -59,8 +55,7 @@ with opener(sequences_in) as fh:
 input_accessions = {m.group(0) for m in (ACCESSION_RE.match(r.id) for r in records) if m}
 
 def gtdb_ranks(taxonomy):
-    # Strip GTDB's 'x__' rank prefix; only domain..genus (drop species) --
-    # the mismatch penalty deliberately stops at genus, see nf-core/taxmarker#15.
+    # Domain to genus only: the mismatch penalty deliberately stops at genus.
     if taxonomy in ('', 'none'):
         return [None] * len(RANKS)
     names = [t.split('__', 1)[-1] for t in taxonomy.split(';')]
@@ -74,17 +69,12 @@ def silva_ranks(taxonomy):
     names = taxonomy.split(';')
     return (names + [None] * len(RANKS))[:len(RANKS)]
 
-# --- Build per-rank GTDB-name -> SILVA-synonym sets, from isolate-only co-occurrence
-# in this same metadata (see nf-core/taxmarker#15): GTDB and SILVA independently
-# revise nomenclature over time, so a real taxonomic synonym (e.g. Desulfobacterota /
-# Thermodesulfobacteriota) would otherwise look identical to a genuine contamination
-# mismatch. A SILVA name occurring for at least 5% of a GTDB name's isolate rows at
-# a given rank is treated as an accepted synonym at that rank (checked empirically
-# against real GTDB r226 data: true synonyms sit at ~90-100% co-occurrence, genuine
-# errors under ~1%).
+# GTDB and SILVA revise names independently, so a real synonym (Desulfobacterota / Thermodesulfobacteriota)
+# would look like contamination.
+# A SILVA name seen for at least 5% of a GTDB name's isolate rows at a rank counts as a synonym
+# (GTDB r226: real synonyms 90-100%, errors under 1%).
 SYNONYM_THRESHOLD = 0.05
-# Stream the metadata once: synonym counts need every isolate row, but only rows for
-# accessions actually in the input are kept, and only the columns used below.
+# Synonym counts need every isolate row; only accessions in the input keep their metadata.
 rank_counts = [dict() for _ in RANKS]
 metadata = {}
 for path in (bac120_in, ar53_in):

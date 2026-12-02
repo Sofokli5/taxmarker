@@ -1,3 +1,4 @@
+// Killed on every attempt. Starts only after SATIVAEPANG_RETRIED is done, so its last failure cannot come first.
 process KILLED {
     label 'process_single'
 
@@ -6,11 +7,12 @@ process KILLED {
 
     script:
     """
-    sleep 3
+    touch ${params.outdir}/killed.${workflow.sessionId}.${task.attempt}
     exit 137
     """
 }
 
+// Alive until KILLED's second and last attempt has failed.
 process SLOW {
     label 'process_single'
     publishDir params.outdir, mode: 'copy'
@@ -23,7 +25,8 @@ process SLOW {
 
     script:
     """
-    sleep 15
+    for i in \$(seq 300); do [ -e ${params.outdir}/killed.${workflow.sessionId}.2 ] && break; sleep 1; done
+    sleep 5
     echo done > done.txt
     """
 }
@@ -47,7 +50,7 @@ process SATIVAEPANG_RETRIED {
 }
 
 workflow {
-    KILLED(channel.of(1))
-    SLOW(channel.of(1))
     SATIVAEPANG_RETRIED(channel.of(1))
+    KILLED(SATIVAEPANG_RETRIED.out.map { 1 })
+    SLOW(channel.of(1))
 }

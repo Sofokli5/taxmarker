@@ -10,11 +10,7 @@ nextflow_process {
     tag "sativaepang"
     tag "sativaepang/misreport"
 
-    // A real .mis file and manifest.json are tiny and entirely generic (no
-    // taxmarker-specific content), so both are constructed inline here rather than
-    // adding fixtures to test-datasets -- .mis format confirmed against a real
-    // sativa-epang run (SeqID, MislabeledLevel, OriginalLabel, ProposedLabel,
-    // Confidence, OriginalTaxonomyPath, ProposedTaxonomyPath, PerRankConfidence).
+    // A .mis file and manifest.json are tiny and generic, so they are built inline; the .mis columns match a real sativa-epang run.
     test("one flagged sequence") {
 
         when {

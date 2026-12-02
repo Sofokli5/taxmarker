@@ -100,15 +100,9 @@ workflow PIPELINE_INITIALISATION {
         nextflow_cli_args
     )
 
-    // taxonomy is optional -- RESOLVETAXONOMY derives it from --sequences headers if
-    // not given (see workflows/taxmarker.nf). Emit '' (empty string), not [], when
-    // absent: [] is Nextflow's canonical "no file" sentinel for an optional path
-    // *process* input, but a channel that emits a bare [] gets its list silently
-    // spread/flattened away by .combine() (confirmed empirically -- it drops the
-    // slot entirely rather than pairing it up), desyncing a downstream .map{}
-    // closure's argument count. '' survives .combine() safely as an opaque scalar;
-    // workflows/taxmarker.nf converts it to the real [] right at RESOLVETAXONOMY's own
-    // input-tuple construction instead.
+    // '' stands in for an absent taxonomy: a bare [] emitted by a channel is
+    // flattened away by .combine(). workflows/taxmarker.nf turns it back into [] at
+    // RESOLVETAXONOMY's input tuple.
     ch_taxonomy  = taxonomy ? channel.fromPath(taxonomy) : channel.value('')
     ch_sequences = channel.fromPath(sequences)
 

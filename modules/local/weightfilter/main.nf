@@ -22,8 +22,7 @@ process WEIGHTFILTER {
 
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
-    // Nextflow stages an absent optional path(weights) as an empty list -- falsy in
-    // Groovy -- distinguishing "no --sequence_weights file given" from a real one.
+    // An absent optional path stages as an empty list, which is falsy.
     def weights_in = weights ? "${weights}" : ''
     """
     weightfilter.py "${taxonomy}" "${sequences}" "${weights_in}" "${min_weight}" \\

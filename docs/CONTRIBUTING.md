@@ -11,7 +11,7 @@ Thanks for taking an interest in improving nf-core/taxmarker.
 This page describes the recommended nf-core way to contribute to both nf-core/taxmarker and nf-core pipelines in general, including:
 
 - [General contribution guidelines](#general-contribution-guidelines): common procedures or guides across all nf-core pipelines.
-- [Pipeline-specific contribution guidelines](#pipeline-specific-contribution-guidelines): procedures or guides specific to the development conventions of nf-core/taxmarker.
+- [Pipeline-specific contribution guidelines](#pipeline-contribution-conventions): procedures or guides specific to the development conventions of nf-core/taxmarker.
 
 > [!NOTE]
 > If you need help using or modifying nf-core/taxmarker, ask on the nf-core Slack [#taxmarker](https://nfcore.slack.com/channels/taxmarker) channel ([join our Slack here](https://nf-co.re/join/slack)).
@@ -67,14 +67,14 @@ Once you have made your changes, run the pipeline with nf-test to test them loca
 For additional information, use the `--verbose` flag to view the Nextflow console log output.
 
 ```bash
-nf-test test --tag test --profile +docker --verbose
+nf-test test --tag pipeline --profile +docker --verbose
 ```
 
 If you have added new functionality, ensure you update the test assertions in the `.nf.test` files in the `tests/` directory.
 Update the snapshots with the following command:
 
 ```bash
-nf-test test --tag test --profile +docker --verbose --update-snapshots
+nf-test test --tag pipeline --profile +docker --verbose --update-snapshot
 ```
 
 When you create a pull request with changes, GitHub Actions will run automatic tests.
@@ -117,14 +117,14 @@ nf-core semi-standardises how you write code and other contributions to make the
 #### Add a new pipeline step
 
 To contribute a new step to the pipeline, follow the general nf-core coding procedure.
-Please also refer to the [pipeline-specific contribution guidelines](#pipeline-specific-contribution-guidelines):
+Please also refer to the [pipeline-specific contribution guidelines](#pipeline-contribution-conventions):
 
 - [ ] Define the corresponding [input channel](#channel-naming-schemes) into your new process from the expected previous process channel.
 - [ ] Install a module with nf-core/tools, or write a local module (see [default processes resource requirements](#default-processes-resource-requirements)), and add it to the target `<workflow>.nf`.
 - [ ] Define the output channel if needed. Mix the version output channel into `ch_versions` and relevant files into `ch_multiqc`.
 - [ ] Add new or updated parameters to `nextflow.config` with a [default value](#default-parameter-values).
 - [ ] Add new or updated parameters and relevant help text to `nextflow_schema.json` with [nf-core/tools](#default-parameter-values).
-- [ ] Add validation for relevant parameters to the pipeline utilisation section of `utils_nfcore_\_pipeline/main.nf` subworkflow.
+- [ ] Add validation for relevant parameters to the pipeline utilisation section of `utils_nfcore_taxmarker_pipeline/main.nf` subworkflow.
 - [ ] Perform local tests to validate that the new code works as expected.
   - [ ] If applicable, add a new test in the `tests` directory.
 - [ ] Update `usage.md`, `output.md`, and `citation.md` as appropriate.
@@ -134,7 +134,7 @@ Please also refer to the [pipeline-specific contribution guidelines](#pipeline-s
 - [ ] If applicable, create a [MultiQC](https://seqera.io/multiqc/) module.
 - [ ] Add a description of the output files and, if relevant, images from the MultiQC report to `docs/output.md`.
 
-To update the minimum required Nextflow version, see the [Nextflow version bumping](#nextflow-version-bumping) section below. For more information about pipeline contributions, see [pipeline-specific contribution guidelines](#pipeline-specific-contribution-guidelines).
+To update the minimum required Nextflow version, see the [Nextflow version bumping](#nextflow-version-bumping) section below. For more information about pipeline contributions, see [pipeline-specific contribution guidelines](#pipeline-contribution-conventions).
 
 #### Channel naming schemes
 

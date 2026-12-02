@@ -136,10 +136,9 @@ workflow TAXMARKER {
     def ch_sequences_resolved = RESOLVETAXONOMY.out.sequences.map { _meta, seq -> seq }
 
     //
-    // MODULE: Validate that taxonomy and sequences name the same records, and
-    // rewrite characters that are difficult for downstream tools (e.g. parens) in
-    // both. Runs first, as a process (not inline Nextflow code) so a large input
-    // doesn't inflate the head job's memory/CPU footprint.
+    // MODULE: Check that taxonomy and sequences name the same records and rewrite
+    // characters difficult for downstream tools (e.g. parens) in both. A process, so
+    // a large input doesn't inflate the head job.
     //
     CHECKNAMECONSISTENCY(
         ch_taxonomy_resolved.combine(ch_sequences_resolved).map { tax, seq -> [ [ id: 'user-alignment' ], tax, seq ] }
@@ -148,10 +147,8 @@ workflow TAXMARKER {
     def ch_sequences_checked = CHECKNAMECONSISTENCY.out.checked.map { _meta, _tax, seq -> seq }
 
     //
-    // MODULE: Normalise the sequences to FASTA once, here, rather than separately
-    // inside RAXTAX_PREFILTER and SWF_SATIVA (previously duplicated). Also gives
-    // ENSURE_ALIGNED a single canonical format to inspect for the unaligned-input
-    // support below.
+    // MODULE: Normalise the sequences to FASTA once, here: ENSURE_ALIGNED inspects a
+    // single canonical format.
     //
     EMBOSS_SEQRET(ch_sequences_checked.map { [ [ id: 'user-alignment' ], it ] }, 'fasta')
     def ch_sequences_fasta = EMBOSS_SEQRET.out.outseq.map { _meta, seq -> seq }
@@ -160,7 +157,7 @@ workflow TAXMARKER {
     // MODULE: GTDBWEIGHTTRANSLATE (optional, --upstream 'GTDB' to enable)
     //
     // Translates GTDB genome metadata into the generic --sequence_weights table
-    // WEIGHTED_CLUSTERING consumes below -- see nf-core/taxmarker#15. Runs on the
+    // WEIGHTED_CLUSTERING consumes below. Runs on the
     // pristine, pre-RESOLVETAXONOMY sequences: it needs both the GTDB accession
     // (before CHECKNAMECONSISTENCY sanitises '~' away) and each record's own header
     // metadata (e.g. [contig_len=...]), neither of which survive past this point.
@@ -193,9 +190,8 @@ workflow TAXMARKER {
     // SUBWORKFLOW: WEIGHTED_CLUSTERING (optional, skip_clustering to disable)
     //
     // Reduce the input set to one representative per (cluster, taxon) pair before
-    // raxtax, alignment and placement all see it -- see nf-core/taxmarker#15.
-    // --cluster_identity is read directly from conf/modules.config's ext.args, like
-    // this pipeline's other tuning-only knobs.
+    // raxtax, alignment and placement all see it.
+    // --cluster_identity reaches VSEARCH_CLUSTER through ext.args in conf/modules.config.
     //
     def ch_taxonomy_clustered
     def ch_sequences_clustered
@@ -253,8 +249,8 @@ workflow TAXMARKER {
     // Both drop sequences too short/incomplete to place reliably, reporting them
     // separately rather than silently discarding them -- but applied to ENSURE_ALIGNED's
     // two branches independently, since they have structurally different non-gap
-    // distributions (see ensure_aligned/main.nf): GAPFILTER (params.min_nongap) for
-    // already-aligned and MAFFT-aligned input, PROFILECOVER (params.min_profile_cover) for hmmalign-
+    // distributions (see ensure_aligned/main.nf): GAPFILTER (--min_nongap) for
+    // already-aligned and MAFFT-aligned input, PROFILECOVER (--min_profile_cover) for hmmalign-
     // derived input, already masked down to the HMM's match-state columns.
     //
     def ch_taxonomy_gapfiltered
@@ -267,13 +263,9 @@ workflow TAXMARKER {
         ch_taxonomy_gapfiltered  = GAPFILTER.out.taxonomy.map { _meta, tax -> tax }
         ch_alignment_gapfiltered = GAPFILTER.out.alignment.map { _meta, aln -> aln }
     } else {
-        // ch_taxonomy_for_alignment alone would still emit its one item even when
-        // alignment_native is empty (e.g. unaligned input took the hmm branch
-        // instead), desyncing this pair's cardinality -- 1 taxonomy item vs 0
-        // alignment items -- which then corrupts the .mix() below (the stray taxonomy
-        // item pairs with the *other* branch's real alignment downstream). Gate it by
-        // the same alignment channel instead, so it collapses to 0 items exactly when
-        // alignment_native does.
+        // Gate on the alignment channel so the taxonomy has as many items as the
+        // alignment: an ungated one would pair with the other branch's alignment
+        // after the .mix() below.
         ch_alignment_gapfiltered = ENSURE_ALIGNED.out.alignment_native
         ch_taxonomy_gapfiltered  = ch_taxonomy_for_alignment.combine(ch_alignment_gapfiltered).map { tax, _aln -> tax }
     }
@@ -288,7 +280,7 @@ workflow TAXMARKER {
         ch_taxonomy_covfiltered  = PROFILECOVER.out.taxonomy.map { _meta, tax -> tax }
         ch_alignment_covfiltered = PROFILECOVER.out.alignment.map { _meta, aln -> aln }
     } else {
-        // See the analogous gapfilter comment above -- same cardinality-gating fix.
+        // Same gating as for GAPFILTER above.
         ch_alignment_covfiltered = ENSURE_ALIGNED.out.alignment_from_hmm
         ch_taxonomy_covfiltered  = ch_taxonomy_for_alignment.combine(ch_alignment_covfiltered).map { tax, _aln -> tax }
     }
@@ -303,16 +295,10 @@ workflow TAXMARKER {
     //
     // SUBWORKFLOW: SATIVA (optional, skip_sativa to disable)
     //
-    // This implements all the logic in the workflow: builds the reference tree,
-    // leave-one-out places every sequence back into it, and scores each one.
-    // Skipping it turns the rest of the pipeline into a general-purpose taxonomy-
-    // resolution/alignment/prefilter QC tool -- e.g. to get a cleaned, filtered
-    // alignment+taxonomy pair (already published by whichever upstream module
-    // produced it last) or raxtax-only mislabels, without the much more expensive
-    // EPA-ng-based placement step.
+    // Skipping this leaves a taxonomy-resolution/alignment/prefilter QC run; the
+    // cleaned alignment and taxonomy are published by whichever module made them last.
     //
-    // The later two SWF_SATIVA params are meant to pass a reference tree and a
-    // model file respectively. Not implemented yet.
+    // TODO: expose a pre-built reference tree and model (the two [] arguments).
     //
     if (!raxmlng_model?.trim()) {
         error("--raxmlng_model must not be empty: name a RAxML-NG model, for example GTR+G4, or DNA to select one.")
@@ -378,7 +364,7 @@ workflow TAXMARKER {
     }
 
     //
-    // Merge raxtax-flagged mislabels (skipped placement entirely) with SATIVASCORE's own
+    // Merge raxtax-flagged mislabels (skipped placement entirely) with SATIVAEPANG_MISREPORT's own
     // into one final report. Both share the same TSV schema (method column distinguishes
     // detection source), so collectFile with keepHeader can concatenate them directly --
     // no bridging process needed just to reshape/combine two files.

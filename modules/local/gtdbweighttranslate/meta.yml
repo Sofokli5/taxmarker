@@ -3,7 +3,7 @@
 name: "gtdbweighttranslate"
 description: |
   Translate GTDB genome metadata into the generic sequence-weight table WEIGHTED_CLUSTERING
-  consumes (see nf-core/taxmarker#15). Only sequences whose id matches GTDB's own ssu_all
+  consumes. Only sequences whose id matches GTDB's own ssu_all
   naming convention (`<accession>~<contig>`, e.g. `RS_GCF_002194975.1~NZ_NHWV01000143.1`)
   and have a matching row in the given metadata get an entry; everything else is left out,
   defaulting to weight 1 downstream. Runs on the pristine --sequences file, before
@@ -29,12 +29,12 @@ keywords:
   - clustering
   - taxmarker
 tools:
-  - "sativa":
+  - "biopython":
       description: "Freely available tools for computational molecular biology."
-      homepage: "None"
-      documentation: "None"
-      tool_dev_url: "None"
-      doi: ""
+      homepage: "https://biopython.org"
+      documentation: "https://biopython.org/wiki/Documentation"
+      tool_dev_url: "https://github.com/biopython/biopython"
+      doi: "10.1093/bioinformatics/btp163"
       licence: ["Biopython License Agreement"]
       identifier: biotools:biopython
 

@@ -28,9 +28,7 @@ nextflow_process {
             def newick = path(process.out.guide_tree[0][1]).text
 
             assertAll(
-                // Valid Newick ends with a semicolon
                 { assert newick.trim().endsWith(';') },
-                // Every sequence name from the input must appear as a leaf
                 { assert newick.contains('UnpCCeti') },
                 { assert newick.contains('UnpSomer') },
                 { assert newick.contains('UpbRectu') },
@@ -38,7 +36,6 @@ nextflow_process {
                 // must appear inside the same parenthetical subtree
                 { assert newick =~ /\([^)]*UnpCCeti[^)]*UnpSomer[^)]*\)/ ||
                                    newick =~ /\([^)]*UnpSomer[^)]*UnpCCeti[^)]*\)/ },
-                // Snapshot captures file MD5 for regression detection
                 { assert snapshot(process.out.guide_tree).match("guide_tree") },
                 { assert process.out.versions }
             )

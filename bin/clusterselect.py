@@ -7,8 +7,6 @@ from taxmarker_common import sanitize, GAP_CHARS
 
 taxonomy_in, sequences_in, uc_in, weights_in, out_taxonomy, out_sequences, out_selection = sys.argv[1:8]
 
-# Absent --sequence_weights: every sequence defaults to weight 1 (the multiplicative
-# identity) -- see nf-core/taxmarker#15.
 weights = {}
 if weights_in:
     weights_opener = gzip.open if weights_in.endswith('.gz') else open
@@ -31,9 +29,7 @@ with open(taxonomy_in) as fh:
 
 records = {record.id: record for record in SeqIO.parse(sequences_in, 'fasta')}
 
-# vsearch's --uc format: 10 tab-separated columns; S (seed) and H (hit) rows carry
-# cluster membership in column 2 (0-based cluster id) and the sequence's own label in
-# column 9. C (cluster summary) rows are redundant with the S/H rows and skipped.
+# vsearch --uc: S (seed) and H (hit) rows give cluster id (col 2) and sequence label (col 9); C rows are redundant.
 cluster_of = {}
 opener = gzip.open if uc_in.endswith('.gz') else open
 with opener(uc_in, 'rt') as fh:
@@ -46,19 +42,13 @@ with opener(uc_in, 'rt') as fh:
         if record_type in ('S', 'H'):
             cluster_of[seq_label] = cluster_id
 
-# Score each (cluster, taxon) group's members on length-fraction x weight -- a
-# normalized fraction, not raw within-cluster rank, so a cluster's size (driven by
-# clustering identity and real population density, not a deliberate choice) can't let
-# rank swamp weight's own dynamic range. See nf-core/taxmarker#15.
+# Score is length fraction x weight, not rank within the cluster, so cluster size cannot swamp the weights.
 groups = {}  # (cluster_id, taxon) -> [(seq_id, length, weight, score), ...]
 for seq_id, cluster_id in cluster_of.items():
     taxon = taxonomy.get(seq_id)
     if taxon is None:
         continue
-    # `sequences_in` isn't guaranteed unaligned (see WEIGHTFILTER) -- score on the
-    # biological (non-gap) length, not raw string length, or an alignment's fixed column
-    # count would make every candidate the same "length" and the score collapse to weight
-    # alone.
+    # Input may be aligned: score on non-gap length, since raw length is the same for every record.
     length = sum(1 for ch in str(records[seq_id].seq) if ch not in GAP_CHARS)
     weight = weights.get(seq_id, 1.0)
     groups.setdefault((cluster_id, taxon), []).append([seq_id, length, weight, None])

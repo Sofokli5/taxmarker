@@ -4,7 +4,8 @@
 
 This document describes the output produced by the pipeline.
 
-The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
+The directories listed below will be created in the results directory after the pipeline has finished.
+All paths are relative to the top-level results directory.
 
 The final products of a run are in two places: the table of putative mislabels in [`mislabels/`](#mislabels), and everything meant for use afterwards in [`export/`](#export).
 The other directories hold intermediate results, one directory per pipeline step, in the order in which the steps run.
@@ -85,7 +86,7 @@ A sativa-epang row with `lwr` 0.51 and `original_label_exclusion` near 1 is a st
 Sativa splits the weight of such a placement 0.49/0.51 between the two (a hardcoded value), so the 0.51 does not come from the data.
 The sequence is confidently outside its declared taxon, but it is not clear which neighbouring taxon it belongs to.
 Every flagged sequence is left out of the exported sequence files (`*.n<N>.*`, `*.all.*`) and the reference phylogeny, stem placements included, and a flagged cluster representative takes the other members of its cluster with it.
-The pipeline does not yet tell flags caused by long-branch attraction from reliable ones ([#32](https://github.com/nf-core/taxmarker/issues/32)): a sequence on a very long branch can attract flags, and a divergent but correctly labelled sequence can be flagged.
+The pipeline does not tell flags caused by long-branch attraction from reliable ones ([#32](https://github.com/nf-core/taxmarker/issues/32)): a sequence on a very long branch can attract flags, and a divergent but correctly labelled sequence can be flagged.
 So the export errs towards leaving a correctly labelled sequence out, which can remove sparsely covered lineages.
 
 ### Export
@@ -125,7 +126,9 @@ See [Reference export](usage.md#reference-export) and [Reference for phylogeneti
 
 </details>
 
-Only with `--seqgrep`. [SeqKit](https://bioinf.shenwei.me/seqkit/) `grep` keeps the records whose whole header line matches the pattern, for example `d__Archaea` to keep only the archaea of a GTDB file. All later steps see only these records.
+Only with `--seqgrep`.
+[SeqKit](https://bioinf.shenwei.me/seqkit/) `grep` keeps the records whose whole header line matches the pattern, for example `d__Archaea` to keep only the archaea of a GTDB file.
+All later steps see only these records.
 
 ### Taxonomy resolution
 
@@ -135,7 +138,8 @@ Only with `--seqgrep`. [SeqKit](https://bioinf.shenwei.me/seqkit/) `grep` keeps 
 - `resolvetaxonomy/`
   - `*.resolved.tax`: the taxonomy of every sequence.
   - `*.resolved.<ext>`: the sequences in their input format (FASTA, Clustal or PHYLIP), with headers cut down to the sequence name.
-  - `*.warnings.txt`: one line per warning, for example when taxonomy text in the headers was ignored because `--taxonomy` was given. Empty if there were none.
+  - `*.warnings.txt`: one line per warning, for example when taxonomy text in the headers was ignored because `--taxonomy` was given.
+    Empty if there were none.
 
 </details>
 
@@ -187,7 +191,8 @@ See [Weighted clustering](usage/weighted_clustering.md) for the design.
 
 </details>
 
-Only with `--upstream GTDB`. The weights are computed from the GTDB genome metadata (`--gtdb_bac120_metadata`, `--gtdb_ar53_metadata`): genome category, CheckM quality, type material, contig length and agreement with an independent SILVA classification.
+Only with `--upstream GTDB`.
+The weights are computed from the GTDB genome metadata (`--gtdb_bac120_metadata`, `--gtdb_ar53_metadata`): genome category, CheckM quality, type material, contig length and agreement with an independent SILVA classification.
 Sequences that do not match a metadata row get no weight here and count as weight 1 later.
 An explicit `--sequence_weights` file wins over these weights.
 
@@ -204,7 +209,8 @@ An explicit `--sequence_weights` file wins over these weights.
 
 </details>
 
-A sequence is dropped when its weight (`--sequence_weights` or `--upstream GTDB`; 1 for a sequence without a weight) is below `--min_weight`. Without `--min_weight` every sequence is kept, and `*.excluded.tsv` has only its header.
+A sequence is dropped when its weight (`--sequence_weights` or `--upstream GTDB`; 1 for a sequence without a weight) is below `--min_weight`.
+Without `--min_weight` every sequence is kept, and `*.excluded.tsv` has only its header.
 `*.excluded.tsv` is tab-separated, with a header line and these columns:
 
 | Column                 | Description                       |
@@ -223,7 +229,7 @@ A sequence is dropped when its weight (`--sequence_weights` or `--upstream GTDB`
 
 </details>
 
-VSEARCH clusters the sequences at `--cluster_identity` (default 1.0, so only identical sequences end up in the same cluster).
+VSEARCH clusters the sequences at `--cluster_identity` (default 1.0, so only sequences that are identical over their overlap end up in the same cluster, see [Weighted clustering](usage/weighted_clustering.md)).
 The UC file is tab-separated, without a header, one row per sequence plus one summary row per cluster.
 The first column is the row type: `S` for the first sequence of a cluster (the seed), `H` for a sequence added to a cluster, and `C` for the cluster summary.
 The second column is the cluster number, the third the sequence length, the fourth the identity to the seed in percent, the ninth the sequence name and the tenth the name of the seed.
@@ -242,7 +248,8 @@ See the [VSEARCH manual](https://github.com/torognes/vsearch) for all columns.
 </details>
 
 Within each cluster, the sequences are grouped by their declared taxonomy, and the sequence with the highest score in each group becomes the representative.
-Only the representatives go on to the next steps. The other members of the group get the same verdict as their representative in the [export](#export).
+Only the representatives go on to the next steps.
+The other members of the group get the same verdict as their representative in the [export](#export).
 `*.selection.tsv` is tab-separated, with a header line and these columns:
 
 | Column              | Description                                                                                        |
@@ -345,7 +352,8 @@ Without `--hmm`, all sequences are aligned in one job with [MAFFT](https://mafft
 
 </details>
 
-Only with `--hmm` and `--hmm_name`, also when the input is already aligned and the profile is not used. HMMER `hmmfetch` picks the profile out of a file with several profiles.
+Only with `--hmm` and `--hmm_name`, also when the input is already aligned and the profile is not used.
+HMMER `hmmfetch` picks the profile out of a file with several profiles.
 
 ## Short-sequence filters
 
@@ -364,7 +372,8 @@ Which one runs depends on how the alignment was made.
 
 </details>
 
-For an alignment that was given as input or made with MAFFT. Sequences whose share of non-gap positions is below `--min_nongap` (default 0.3) are dropped.
+For an alignment that was given as input or made with MAFFT.
+Sequences whose share of non-gap positions is below `--min_nongap` (default 0.3) are dropped.
 Skipped with `--skip_gapfilter`.
 `*.excluded.tsv` is tab-separated, with a header line and these columns:
 
@@ -386,7 +395,8 @@ Skipped with `--skip_gapfilter`.
 
 </details>
 
-For an alignment made with `hmmalign`. Sequences that cover less than `--min_profile_cover` (default 0.8) of the HMM profile are dropped, except that a taxon with no sequence above that value keeps its best-covered sequence, if it reaches `--min_profile_cover_rescue` (default 0.5).
+For an alignment made with `hmmalign`.
+Sequences that cover less than `--min_profile_cover` (default 0.8) of the HMM profile are dropped, except that a taxon with no sequence above that value keeps its best-covered sequence, if it reaches `--min_profile_cover_rescue` (default 0.5).
 Skipped with `--skip_profile_cover`.
 See [Profile coverage and fragment rescue](usage/profile_coverage.md) for the reasons.
 `*.cov_excluded.tsv` is tab-separated, with a header line and these columns:
@@ -444,8 +454,10 @@ See [Divided tree search](usage/divided_tree_search.md).
   - `*.mislabels.tsv`: the same mislabels with the columns of the [mislabels table](#mislabels).
   - `*.summary.txt`: run statistics: the number of sequences scored and of putative mislabels.
   - `lootasks/*.l1o_tasks/`: the leave-one-out folds before placement, one `fold_NNN/` directory per fold with the reduced reference (`ref.fasta`, `ref.nwk`), the sequences taken out (`query.fasta`) and the model, plus a `manifest.json` that lists the folds and a `model` file.
-  - `looplace/*.l1o_tasks/`: the same folds after placement by [EPA-ng](https://github.com/pierrebarbera/epa-ng), with the placements (`epa_result.jplace`) and logs in each fold directory. Only when all folds are placed in one job.
-  - `mergefolds/*.l1o_tasks/`: the placed folds gathered from all jobs. Only when `--folds_per_job` splits the placement over more than one job.
+  - `looplace/*.l1o_tasks/`: the same folds after placement by [EPA-ng](https://github.com/pierrebarbera/epa-ng), with the placements (`epa_result.jplace`) and logs in each fold directory.
+    Only when all folds are placed in one job.
+  - `mergefolds/*.l1o_tasks/`: the placed folds gathered from all jobs.
+    Only when `--folds_per_job` splits the placement over more than one job.
 
 </details>
 

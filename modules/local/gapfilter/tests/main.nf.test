@@ -11,10 +11,7 @@ nextflow_process {
 
     test("taxmarker - pipeline default threshold (0.3)") {
 
-        // No local config override: exercises conf/modules.config's real
-        // `ext.args = "--min-nongap ${params.min_nongap}"`, i.e. the pipeline's
-        // actual default of 0.3 (kept low since a taxonomically broad reference
-        // alignment is naturally wide -- see nextflow_schema.json's help_text).
+        // No config override: uses the pipeline default of 0.3 from conf/modules.config (low because a taxonomically broad alignment is naturally wide).
 
         when {
             process {

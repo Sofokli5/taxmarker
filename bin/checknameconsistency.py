@@ -25,8 +25,7 @@ with open(taxonomy_in) as fh:
         tax_rows.append((sanitize(name), rest))
 tax_names = [name for name, _ in tax_rows]
 
-# --- Alignment: format sniffed from content (FASTA, Clustal or PHYLIP; this
-# runs before the pipeline's own EMBOSS_SEQRET normalisation to PHYLIP) ---
+# --- Alignment: format sniffed from content (FASTA, Clustal or PHYLIP) ---
 with open(alignment_in) as fh:
     first_line = next((l.strip() for l in fh if l.strip()), '')
 if first_line.startswith('>'):
@@ -43,7 +42,6 @@ for record in records:
     record.description = record.id
 aln_names = [record.id for record in records]
 
-# --- Validate: no post-rewrite collisions, same name set in both files ---
 problems = []
 
 tax_dups = find_duplicates(tax_names)
@@ -64,7 +62,6 @@ if only_in_taxonomy:
 if problems:
     sys.exit('\n'.join(problems))
 
-# --- Write out the (possibly rewritten) files ---
 with open(taxonomy_out, 'w') as fh:
     for name, rest in tax_rows:
         print(f"{name}\t{rest}", file=fh)

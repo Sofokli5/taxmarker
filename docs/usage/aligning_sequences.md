@@ -2,7 +2,7 @@
 
 The placement test needs a multiple sequence alignment.
 The pipeline checks `--sequences` for you: if every record has the same length, it is taken as an alignment, and otherwise it is aligned.
-There is no parameter to switch between the cases, only `--hmm`:
+The only related parameter is `--hmm`:
 
 | Input                    | What happens                                           | Filter on what is left                   |
 | ------------------------ | ------------------------------------------------------ | ---------------------------------------- |

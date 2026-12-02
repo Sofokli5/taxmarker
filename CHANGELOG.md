@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v1.1.0dev - [date]
+## v1.1.0 - [date]
 
 ### `Added`
 
@@ -11,12 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
-- [#120](https://github.com/nf-core/taxmarker/pull/120) A task that fails with an out-of-memory exit code after its last retry no longer ends the whole run and kills the tasks still running: the retry rule now stops retrying at `maxRetries`. The `sativa-epang` steps get two retries, so their memory request can grow to three times the first one. Fixes [#119](https://github.com/nf-core/taxmarker/issues/119) (by @erikrikarddaniel)
-- [#118](https://github.com/nf-core/taxmarker/pull/118) With `--upstream GTDB`, genomes of a taxon without isolate genomes, such as phyla known only from MAGs, are no longer penalised for a SILVA classification that differs from their GTDB name, and a SILVA name identical to the GTDB name is never a mismatch. With `--min_weight 0` these taxa were removed entirely. Fixes [#116](https://github.com/nf-core/taxmarker/issues/116) (by @erikrikarddaniel)
-- [#117](https://github.com/nf-core/taxmarker/pull/117) The `addSpecies()` export no longer writes the family and genus as a species name for lineages without rank prefixes whose deepest lineage stops at the genus: `--export_species_rank` gives the position of the species. Fixes [#104](https://github.com/nf-core/taxmarker/issues/104) (by @erikrikarddaniel)
-- [#115](https://github.com/nf-core/taxmarker/pull/115) `--seqgrep` together with `--taxonomy` no longer stops with `Names in taxonomy but not in alignment`: rows of `--taxonomy` without a sequence in `--sequences` are now ignored, with a warning. Fixes [#103](https://github.com/nf-core/taxmarker/issues/103) (by @erikrikarddaniel)
-- [#113](https://github.com/nf-core/taxmarker/pull/113) `--sequence_weights` IDs with characters that are replaced in sequence names, such as `~`, now match their sequences instead of silently getting the default weight of 1 (by @erikrikarddaniel)
-- [#110](https://github.com/nf-core/taxmarker/pull/110) RAxML-NG no longer aborts a tree evaluation or model selection on its start-up check for oversubscribed cores, as tree searches already did (by @erikrikarddaniel)
+- [#120](https://github.com/nf-core/taxmarker/pull/120) A task that fails with an out-of-memory exit code after its last retry no longer ends the whole run and kills the tasks still running: the retry rule now stops retrying at `maxRetries`. The `sativa-epang` steps get two retries, so their memory request can grow to three times the first one. Fixes [#119](https://github.com/nf-core/taxmarker/issues/119) (by @erikrikarddaniel, reviewed by @FelixKrueger)
+- [#118](https://github.com/nf-core/taxmarker/pull/118) With `--upstream GTDB`, genomes of a taxon without isolate genomes, such as phyla known only from MAGs, are no longer penalised for a SILVA classification that differs from their GTDB name, and a SILVA name identical to the GTDB name is never a mismatch. With `--min_weight 0` these taxa were removed entirely. Fixes [#116](https://github.com/nf-core/taxmarker/issues/116) (by @erikrikarddaniel, reviewed by @FelixKrueger)
+- [#117](https://github.com/nf-core/taxmarker/pull/117) The `addSpecies()` export no longer writes the family and genus as a species name for lineages without rank prefixes whose deepest lineage stops at the genus: `--export_species_rank` gives the position of the species. Fixes [#104](https://github.com/nf-core/taxmarker/issues/104) (by @erikrikarddaniel, reviewed by @FelixKrueger)
+- [#115](https://github.com/nf-core/taxmarker/pull/115) `--seqgrep` together with `--taxonomy` no longer stops with `Names in taxonomy but not in alignment`: rows of `--taxonomy` without a sequence in `--sequences` are now ignored, with a warning. Fixes [#103](https://github.com/nf-core/taxmarker/issues/103) (by @erikrikarddaniel, reviewed by @FelixKrueger)
+- [#113](https://github.com/nf-core/taxmarker/pull/113) `--sequence_weights` IDs with characters that are replaced in sequence names, such as `~`, now match their sequences instead of silently getting the default weight of 1. Fixes [#102](https://github.com/nf-core/taxmarker/issues/102) (by @erikrikarddaniel, reviewed by @piplus2)
+- [#110](https://github.com/nf-core/taxmarker/pull/110) RAxML-NG no longer aborts a tree evaluation or model selection on its start-up check for oversubscribed cores, as tree searches already did (by @erikrikarddaniel, reviewed by @apeltzer)
 
 ### `Dependencies`
 

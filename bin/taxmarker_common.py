@@ -2,12 +2,9 @@
 """Constants shared by the bin/ scripts, so that all of them treat names and gaps the same way."""
 import re
 
-# IQTREE's own tree-writer silently replaces almost every non-alphanumeric
-# character with '_' when writing leaf names (empirically confirmed: parens,
-# '~', '#', and everything else tried except '|' and '/' get mangled this
-# way). Left alone here, that would desync alignment/taxonomy names from the
-# tree's leaf names downstream, so match IQTREE's own behaviour up front
-# rather than chasing individual problem characters as they turn up.
+# Tree tools such as RAxML-NG and EPA-ng can mangle other characters in leaf names,
+# which would desync the alignment and taxonomy names from the tree's.
+# Replacing them up front keeps all three identical.
 UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
 
 

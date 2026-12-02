@@ -37,8 +37,7 @@ nextflow_process {
 
         then {
             // epa_result.jplace/epa_info.log/epang.log aren't byte-reproducible across
-            // engines (conda vs. container placement likelihoods, wall-clock timing) --
-            // masked below, same precedent as sigprofiler/snapaligner.
+            // engines (placement likelihoods, wall-clock timing); masked below.
             def taskdir = file(process.out.taskdir[0][1])
             def foldDirs = taskdir.listFiles().findAll { it.isDirectory() && it.name.startsWith("fold_") }
             assert process.success

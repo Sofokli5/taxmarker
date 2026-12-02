@@ -14,9 +14,7 @@ except re.error as err:
 def opener(path):
     return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
 
-# Format sniffed from content (FASTA, Clustal or PHYLIP -- --sequences can be any of
-# these; this runs before the pipeline's own EMBOSS_SEQRET normalisation to FASTA).
-# Matches CHECKNAMECONSISTENCY's own sniffing logic, which runs right after this.
+# --sequences may be FASTA, Clustal or PHYLIP; sniffed from content as in CHECKNAMECONSISTENCY.
 with opener(sequences_in) as fh:
     first_line = next((l.strip() for l in fh if l.strip()), '')
 if first_line.startswith('>'):
@@ -31,13 +29,8 @@ with opener(sequences_in) as fh:
 warnings = []
 
 def embedded_taxonomy(record):
-    # record.description is the *whole* header line (id + any trailing text);
-    # record.id is just its first token -- GTDB's own single-file convention puts
-    # the taxonomy string right after the id, space-separated. A trailing
-    # `[key=value] [key=value] ...` block (e.g. GTDB's own ssu_all distribution
-    # appends locus_tag/location/ssu_len/contig_len this way) is dropped too --
-    # otherwise two records of the same taxon end up with different declared
-    # taxonomy, since this metadata varies per record.
+    # GTDB puts the taxonomy after the id.
+    # A trailing `[key=value]` block (locus_tag, contig_len, ...) is dropped: it varies per record and would give same-taxon records different taxonomies.
     text = record.description[len(record.id):].strip()
     return text.split(' [', 1)[0]
 
@@ -61,10 +54,7 @@ def trim_lineage(lineage):
 
 lineages = {}
 if taxonomy_in:
-    # An explicit --taxonomy file always wins. Warn (not fail) -- surfaced by the
-    # caller via log.warn, not just buried in this task's own stderr -- rather than
-    # silently using the wrong source if the sequences also happen to carry
-    # embedded text.
+    # An explicit --taxonomy wins; warn if the headers also carry taxonomy text.
     if any(embedded_taxonomy(record) for record in records):
         warnings.append(
             '--taxonomy was provided; ignoring embedded taxonomy text found in '
@@ -109,10 +99,7 @@ with open(taxonomy_out, 'w') as fh:
         if lineage:
             print(name + '\t' + lineage, file=fh)
 
-# Always strip headers down to a bare id -- downstream tools (IQTREE, EPA-ng) keep
-# the whole header line as the leaf name, not just the first token, so leftover
-# embedded-taxonomy text risks the same kind of name-mangling bug already fixed for
-# '~'/'#' characters in CHECKNAMECONSISTENCY.
+# Tree tools such as RAxML-NG and EPA-ng can take the whole header line as the leaf name, so strip headers to the bare id.
 for record in records:
     record.description = record.id
 SeqIO.write(records, sequences_out, sequences_format)

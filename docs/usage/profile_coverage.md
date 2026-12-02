@@ -1,6 +1,6 @@
 # nf-core/taxmarker: Profile coverage and fragment rescue
 
-When `--sequences` is unaligned, the pipeline aligns it to an HMM profile (`--hmm`) and masks the alignment down to the profile's match-state columns.
+When `--sequences` is unaligned and `--hmm` is given, the pipeline aligns it to that HMM profile and masks the alignment down to the profile's match-state columns.
 The proportion of those columns a sequence covers is its _profile coverage_: 1.0 for a complete gene, lower for a partial one.
 
 Two parameters control what happens to partial sequences:

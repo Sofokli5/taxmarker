@@ -15,12 +15,11 @@
       3. Keep the best hit per query, flag disagreements
          at params.raxtax_filter_rank                         (RAXTAXFILTER)
 
-    Sequences are expected to already be normalised to FASTA by the caller
-    (workflows/taxmarker.nf) -- this subworkflow no longer does that itself.
+    Sequences must already be normalised to FASTA by the caller (workflows/taxmarker.nf).
 
     Sequences RAXTAXFILTER flags never reach alignment or EPA-ng placement: they're
     reported directly in the final mislabels output (see workflows/taxmarker.nf), tagged
-    method=raxtax to distinguish them from SATIVASCORE's own (method=sativa) rows.
+    method=raxtax to distinguish them from SATIVAEPANG_MISREPORT's (method=sativa) rows.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
