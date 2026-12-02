@@ -1,0 +1,26 @@
+nextflow_pipeline {
+
+    name "Retry rule in conf/base.config"
+    script "tests/retry/main.nf"
+    config "tests/retry/nextflow.config"
+    tag "retry"
+
+    test("a task killed again after its last retry ends the run without killing other tasks") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                // SLOW is still running when KILLED fails its last attempt, and must finish.
+                { assert new File("$outputDir/done.txt").text.trim() == 'done' },
+                // SATIVAEPANG_* steps get a third attempt.
+                { assert new File("$outputDir/retried.txt").text.trim() == 'attempt 3' }
+            )
+        }
+    }
+}
