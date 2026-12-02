@@ -1,29 +1,22 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "profilecover"
 description: |
-  Drop sequences from an hmmalign-derived alignment whose HMM profile coverage
-  (non-gap proportion, once HMMER_ESLALIMASK has masked the alignment down to
-  match-state columns only) falls below a threshold (--min-coverage) -- too
-  short/incomplete to place reliably -- reporting them separately rather than
-  silently discarding them (optionally keeping the best-covered sequence of any
-  taxon that would otherwise lose all its sequences, --rescue-floor), and returning the surviving taxonomy/alignment pair
-  unchanged in schema. Same underlying logic as GAPFILTER, applied to the
-  hmmalign branch specifically: the two branches' alignments have structurally
-  different non-gap distributions (a fixed-length HMM match-state profile vs. a
-  directly-provided alignment naturally widened by real cross-lineage indels),
-  so each gets its own threshold default.
+  Drop sequences from an hmmalign-derived alignment whose HMM profile coverage is below `--min-coverage`, reporting them in a separate table.
+  Coverage is the non-gap proportion after HMMER_ESLALIMASK has masked the alignment to match-state columns.
+  With `--rescue-floor`, the best-covered sequence of a taxon that would lose all its sequences is kept.
+  Same logic as GAPFILTER, with its own threshold because a fixed-length profile alignment has a different non-gap distribution.
 keywords:
   - alignment
   - filtering
   - hmmer
   - taxmarker
 tools:
-  - "sativa":
+  - "biopython":
       description: "Freely available tools for computational molecular biology."
-      homepage: "None"
-      documentation: "None"
-      tool_dev_url: "None"
-      doi: ""
+      homepage: "https://biopython.org"
+      documentation: "https://biopython.org/wiki/Documentation"
+      tool_dev_url: "https://github.com/biopython/biopython"
+      doi: "10.1093/bioinformatics/btp163"
       licence: ["Biopython License Agreement"]
       identifier: biotools:biopython
 

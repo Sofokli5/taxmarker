@@ -15,7 +15,9 @@ It takes two logical inputs: a set of sequences (`--sequences`) and their propos
 
 Path to a sequences file, aligned or not: phylip (`.phy`, `.phylip`), Clustal (`.aln`), or FASTA (`.fa`, `.fasta`, `.fna`, `.faa`, `.afa`, `.mfa`, `.alnfaa`, `.alnfna`).
 The file can be gzipped, e.g. `sequences.fna.gz`.
-Aligned vs. unaligned is detected automatically -- no separate mode-switch parameter needed.
+`--seqgrep <regex>` keeps only the FASTA records whose whole header line matches, for example `--seqgrep 'd__Archaea'` for GTDB's `ssu_all` file.
+It needs FASTA input.
+Aligned vs. unaligned is detected automatically.
 Unaligned content is aligned before continuing through the rest of the pipeline as if it had arrived pre-aligned.
 With `--hmm` (path to an HMM profile database) it is aligned via [hmmalign](http://hmmer.org) against that profile, and `--hmm_name` picks one profile if the database holds more than one.
 Without `--hmm` it is aligned from scratch with [MAFFT](https://mafft.cbrc.jp/alignment/software/), in a single job.
@@ -75,7 +77,7 @@ Whichever source is used, sequence headers are stripped down to a bare id before
 
 ### Sequence name sanitisation
 
-Sequence name characters other than letters, digits, `_`, `.`, `-`, `|` and `/` are rewritten to underscores in both `--sequences` and `--taxonomy`, since RAxML-NG's own tree-writer would otherwise silently mangle them in leaf names, desyncing the alignment/taxonomy from the tree it builds.
+Sequence name characters other than letters, digits, `_`, `.`, `-`, `|` and `/` are rewritten to underscores in both `--sequences` and `--taxonomy`, since tree tools such as RAxML-NG and EPA-ng can mangle them in leaf names, desyncing the alignment/taxonomy from the tree it builds.
 
 ## Weighted clustering
 
@@ -85,7 +87,7 @@ See [Choosing `--cluster_identity`](usage/choosing_cluster_identity.md) for what
 
 ## Partial sequences
 
-Unaligned input is aligned to an HMM profile, and sequences covering too little of it are dropped, except the best one of any taxon that would otherwise be lost.
+Sequences aligned to an HMM profile (`--hmm`) are dropped if they cover too little of it, except the best one of any taxon that would otherwise be lost.
 See [Profile coverage and fragment rescue](usage/profile_coverage.md) for the `--min_profile_cover`/`--min_profile_cover_rescue` parameters and how well fragments place.
 
 ## Reference tree model
@@ -124,9 +126,12 @@ The published files do not carry the seed in their names, so run another seed wi
 Unset uses RAxML-NG's default.
 If RAxML-NG stops with a branch length error (BRLEN out-of-bounds), for example on alignments with near-empty sequences, use `nr_safe`.
 
+`--taxcode` (`bac`, `bot`, `zoo` or `vir`, default `bac`) is the taxonomic code passed to sativa-epang, which governs its nomenclature-revision suggestions.
+
 ## Reference export
 
-The final products of a run are all in `export/`: the files below, the reference of `--run_reference` (next section) and a copy of the mislabels table (`*.mislabels.tsv`, see [Output](output.md#mislabels)).
+With `--export_n_per_species` or `--run_reference`, the final products of a run are in `export/`: the files below, the reference of `--run_reference` (next section) and a copy of the mislabels table (`*.mislabels.tsv`, see [Output](output.md#mislabels)).
+Without them, the mislabels table is only in `mislabels/`.
 The other output directories hold intermediate results, which most users can skip.
 
 `--export_n_per_species` takes a comma-separated list of numbers, e.g. `1,5,20`, and writes four files to `export/` for each.
@@ -179,7 +184,7 @@ Note that the pipeline will create the following files in your working directory
 ```bash
 work                # Directory containing the nextflow working files
 <OUTDIR>            # Finished results in specified location (defined with --outdir)
-.nextflow_log       # Log file from Nextflow
+.nextflow.log       # Log file from Nextflow
 # Other nextflow hidden files, eg. history of pipeline runs and old logs.
 ```
 
@@ -265,7 +270,7 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 - `apptainer`
   - A generic configuration profile to be used with [Apptainer](https://apptainer.org/)
 - `wave`
-  - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above (requires Nextflow ` 24.03.0-edge` or later).
+  - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above.
 - `conda`
   - A generic configuration profile to be used with [Conda](https://conda.io/docs/). Please only use Conda as a last resort i.e. when it's not possible to run the pipeline with Docker, Singularity, Podman, Shifter, Charliecloud, or Apptainer.
 

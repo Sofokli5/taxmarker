@@ -51,6 +51,9 @@ input:
   - counts:
       type: list
       description: Numbers of sequences per species to export, or the string `all` for no limit, one set of files per number.
+  - species_rank:
+      type: integer
+      description: Optional 1-based rank depth of the species, for lineages without `x__` rank prefixes. Empty means the deepest lineage's depth.
 output:
   addspecies:
     - - meta:
@@ -60,7 +63,7 @@ output:
       - "*.addSpecies.fna.gz":
           type: file
           description: Reference for DADA2 addSpecies(), one file per count.
-          pattern: "*.n*.addSpecies.fna.gz"
+          pattern: "*.*.addSpecies.fna.gz"
   assigntaxonomy:
     - - meta:
           type: map
@@ -69,7 +72,7 @@ output:
       - "*.assignTaxonomy.fna.gz":
           type: file
           description: Reference for DADA2 assignTaxonomy(), one file per count.
-          pattern: "*.n*.assignTaxonomy.fna.gz"
+          pattern: "*.*.assignTaxonomy.fna.gz"
   general:
     - - meta:
           type: map
@@ -78,7 +81,7 @@ output:
       - "*.general.fna.gz":
           type: file
           description: Sequences with their original headers, one file per count.
-          pattern: "*.n*.general.fna.gz"
+          pattern: "*.*.general.fna.gz"
   versions:
     - versions.yml:
         type: file

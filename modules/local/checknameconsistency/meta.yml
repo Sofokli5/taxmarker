@@ -1,24 +1,21 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "checknameconsistency"
 description: |
-  Verify that the taxonomy and alignment inputs name the same set of
-  sequences, and rewrite characters that are difficult for some downstream
-  tools (starting with parentheses) to underscores in both files' names
-  before anything else runs. Fails with a message listing the offending
-  names if the two files disagree on the set of names, or if rewriting
-  causes two different names to collide.
+  Verify that the taxonomy and alignment inputs name the same set of sequences.
+  Every character outside `A-Za-z0-9_.|/-` in the names is rewritten to an underscore in both files, so tree tools do not mangle them.
+  Fails with a message listing the offending names if the two files disagree on the set of names, or if rewriting makes two different names collide.
 keywords:
   - taxonomy
   - alignment
   - validation
   - taxmarker
 tools:
-  - "sativa":
+  - "biopython":
       description: "Freely available tools for computational molecular biology."
-      homepage: "None"
-      documentation: "None"
-      tool_dev_url: "None"
-      doi: ""
+      homepage: "https://biopython.org"
+      documentation: "https://biopython.org/wiki/Documentation"
+      tool_dev_url: "https://github.com/biopython/biopython"
+      doi: "10.1093/bioinformatics/btp163"
       licence: ["Biopython License Agreement"]
       identifier: biotools:biopython
 

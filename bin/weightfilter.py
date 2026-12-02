@@ -12,16 +12,10 @@ min_weight = float(min_weight)
 def opener(path):
     return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
 
-# The caller doesn't guarantee unaligned input at this point (ENSURE_ALIGNED, which
-# detects aligned-vs-not, runs later) -- VSEARCH_CLUSTER needs plain sequences, same
-# gap/missing character set RAXTAXFORMAT strips for raxtax. Emitted as a SEPARATE
-# ungapped copy alongside the untouched original: degapping every kept record in place
-# would make already-aligned input look unaligned to ENSURE_ALIGNED's own length-based
-# detection once representatives are picked back out downstream.
+# Input may be aligned (ENSURE_ALIGNED runs later) but VSEARCH_CLUSTER needs plain sequences.
+# Write a separate ungapped copy: degapping in place would make aligned input look unaligned to ENSURE_ALIGNED.
 DEGAP = str.maketrans({c: None for c in GAP_CHARS})
 
-# Absent --sequence_weights: every sequence defaults to weight 1 (the multiplicative
-# identity), not an imposed scale -- see nf-core/taxmarker#15.
 weights = {}
 if weights_in:
     with opener(weights_in) as fh:
@@ -64,9 +58,7 @@ with open(out_taxonomy, 'w') as fh:
 SeqIO.write(kept, out_sequences, 'fasta')
 
 def ungapped(record):
-    # Bio.Seq.Seq.translate() means codon->protein translation, not str.translate() --
-    # go through str explicitly to just strip gap characters. Copy the record rather
-    # than mutating it, since `kept` (with gaps intact) was already written above.
+    # Seq.translate() is codon translation, so go through str. Copy the record: `kept` keeps its gaps.
     ungapped_record = record[:]
     ungapped_record.seq = Seq(str(record.seq).translate(DEGAP))
     return ungapped_record

@@ -10,12 +10,12 @@ keywords:
   - filtering
   - taxmarker
 tools:
-  - "sativa":
+  - "biopython":
       description: "Freely available tools for computational molecular biology."
-      homepage: "None"
-      documentation: "None"
-      tool_dev_url: "None"
-      doi: ""
+      homepage: "https://biopython.org"
+      documentation: "https://biopython.org/wiki/Documentation"
+      tool_dev_url: "https://github.com/biopython/biopython"
+      doi: "10.1093/bioinformatics/btp163"
       licence: ["Biopython License Agreement"]
       identifier: biotools:biopython
 

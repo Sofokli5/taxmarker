@@ -7,17 +7,20 @@ description: |
   GTDB-style (`>id taxonomy;string`), dropping a trailing bracketed metadata block if
   present. Headers are always stripped down to a bare id in the output sequences,
   regardless of which taxonomy source was used. Accepts gzipped --sequences input.
+  Trailing empty or placeholder ranks (`unresolved_pattern`) are trimmed,
+  sequences left with no annotation are dropped,
+  and `--taxonomy` rows without a sequence are ignored; each of these is reported in the warnings file.
 keywords:
   - taxonomy
   - fasta
   - taxmarker
 tools:
-  - "sativa":
+  - "biopython":
       description: "Freely available tools for computational molecular biology."
-      homepage: "None"
-      documentation: "None"
-      tool_dev_url: "None"
-      doi: ""
+      homepage: "https://biopython.org"
+      documentation: "https://biopython.org/wiki/Documentation"
+      tool_dev_url: "https://github.com/biopython/biopython"
+      doi: "10.1093/bioinformatics/btp163"
       licence: ["Biopython License Agreement"]
       identifier: biotools:biopython
 

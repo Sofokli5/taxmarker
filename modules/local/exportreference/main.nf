@@ -24,7 +24,7 @@ process EXPORTREFERENCE {
 
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
-    // Absent optional paths are staged as empty lists, falsy in Groovy.
+    // An absent optional path stages as an empty list, which is falsy.
     def selection_in = selection ? "${selection}" : ''
     def mislabels_in = mislabels ? "${mislabels}" : ''
     """

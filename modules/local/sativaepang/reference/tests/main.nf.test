@@ -9,11 +9,7 @@ nextflow_process {
     tag "sativaepang"
     tag "sativaepang/reference"
 
-    // Fixtures reused directly from the canonical nf-core/test-datasets `modules`
-    // branch (data/delete_me/sativaepang/*, merged via nf-core/test-datasets#2266)
-    // rather than duplicated onto this pipeline's own test-datasets branch: they're
-    // generic sativa-epang fixtures with no taxmarker-specific content, built for the
-    // equivalent nf-core/modules#12910 component this local module mirrors.
+    // Fixtures reused from the nf-core/test-datasets `modules` branch (data/delete_me/sativaepang/*); they are generic sativa-epang inputs.
     test("sativa-epang tiny example - given RAxML-NG tree") {
 
         when {

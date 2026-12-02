@@ -28,10 +28,7 @@ process RESOLVETAXONOMY {
 
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
-    // Nextflow stages an absent optional path(taxonomy) as an empty list -- falsy in
-    // Groovy -- rather than as a file, so this correctly distinguishes "no --taxonomy
-    // file given" from a real one, without ever interpolating the literal text "[]"
-    // into the command line.
+    // An absent optional path stages as an empty list (falsy), never as the text "[]".
     def taxonomy_in = taxonomy ? "${taxonomy}" : ''
     def sequences_ext = resolvedExtension(sequences)
     """

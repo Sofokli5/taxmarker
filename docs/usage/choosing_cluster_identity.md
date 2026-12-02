@@ -1,7 +1,7 @@
 # nf-core/taxmarker: Choosing `--cluster_identity`
 
 > The numbers on this page come from runs with different settings on bacterial 16S sequences from GTDB release 232.
-> The tables use runs where the placement used the RAxML-NG model of the reference tree, except the raxtax comparison, which used earlier runs placed under GTR+G.
+> The tables use runs where the placement used the RAxML-NG model of the reference tree, except the raxtax comparison, which used runs placed under GTR+G.
 > The flag counts change with the model, most at species level (see the end of this page).
 
 [Weighted clustering](weighted_clustering.md) reduces the input to one representative per (cluster, taxon) pair before alignment, raxtax and placement.
@@ -12,7 +12,7 @@ This page shows what that price was in one large run.
 
 ## What was run
 
-The input was all 1,118,534 bacterial sequences in GTDB's `ssu_all_r232.fna.gz`, with `--upstream GTDB` weights, the raxtax prefilter on, and the same tree search settings in all runs: `--run_divided_tree_search`, the fast search (`--raxmlng_fast`, now the default), the fixed model `GTR+FO+G4m` and seed 42.
+The input was all 1,118,534 bacterial sequences in GTDB's `ssu_all_r232.fna.gz`, with `--upstream GTDB` weights, the raxtax prefilter on, and the same tree search settings in all runs: `--run_divided_tree_search`, the fast search (`--raxmlng_fast`, the default), the fixed model `GTR+FO+G4m` and seed 42.
 The runs used `--cluster_identity 1.0`, `0.99` and `0.97`.
 The placement ran 25 folds, one per job.
 The memory of the placement depends on the model: a FreeRate model such as `GTR+FO+I+R10` needs more than the Gamma model used here (see [Divided tree search](divided_tree_search.md#the-model)).
@@ -56,7 +56,7 @@ Tasks run in parallel, so the elapsed time is shorter than either sum and depend
 At `1.0` the placement folds are 64% of the walltime and 84% of the CPU time.
 At `0.99` and `0.97` they are about a third of the walltime, and the tree search takes as long.
 `0.99` costs 17% more walltime and 23% more CPU time than `0.97`.
-The first runs, placed under GTR+G, cost the same within 10% (28.6 h at `1.0`, 5.8 h at `0.97`).
+Runs placed under GTR+G cost the same within 10% (28.6 h at `1.0`, 5.8 h at `0.97`).
 
 ### Going below `0.97` saves little
 
@@ -148,7 +148,7 @@ At genus and species level the loss is larger and could not be checked this way.
 
 ## With and without the raxtax prefilter
 
-Both runs in this section are first runs, placed under GTR+G.
+Both runs in this section were placed under GTR+G.
 The `0.97` run was repeated with `--skip_raxtax`.
 Without the prefilter 99,166 sequences were placed instead of 92,406, and SATIVA flagged 17,812 instead of 11,590.
 One placement fold needed 145.7 GB instead of 135.6 GB.
@@ -188,7 +188,7 @@ The reduction in memory and time is a side effect of that choice, not the reason
 
 Placing under the model of the reference tree instead of GTR+G changes the flags, and the change is large at species level.
 At `0.97`, 17-18% of the flags differ (10% at phylum and 37% at species level), mostly flags with a low placement weight.
-At `1.0`, 34% of the flags of the first run are not found under the corrected model and 38% of the new flags are entirely new; at genus and species level it is 40-45%.
+At `1.0`, 34% of the flags of the GTR+G run are not found under the model of the reference tree and 38% of the new flags are entirely new; at genus and species level it is 40-45%.
 These flags do not have low placement weights: the median is 1.0.
 Repeating one `0.97` placement fold changed the top placement of 1.5% of its sequences, all of them ties between equally weighted positions in the tree.
 Such ties are 2.5% of the sequences at `0.97` and 8-12% at `1.0`, so repeats may differ more at `1.0`; this was not measured.

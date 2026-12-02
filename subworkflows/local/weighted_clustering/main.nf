@@ -2,7 +2,7 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     WEIGHTED_CLUSTERING - reduce a large input sequence set before alignment/placement
 
-    Design: nf-core/taxmarker#15. A generic per-sequence weight (sequence_id<TAB>weight,
+    A generic per-sequence weight (sequence_id<TAB>weight,
     defaulting to 1 for every sequence if --sequence_weights isn't given -- the
     multiplicative identity, degrading gracefully to "pick the longest sequence per
     taxon") plus VSEARCH clustering by similarity.
@@ -49,9 +49,8 @@ workflow WEIGHTED_CLUSTERING {
     // ch_sequence_weights' items are wrapped in an outer 1-element list: .combine()
     // would otherwise splice a bare [] payload's own elements in (zero of them),
     // desyncing this tuple's cardinality instead of giving it one empty-list slot
-    // (same pitfall RESOLVETAXONOMY's own optional-taxonomy handling documents) --
-    // confirmed empirically that combine() correctly unwraps the outer list back to
-    // the plain value (path or []) as it splices it in.
+    // (same pitfall as RESOLVETAXONOMY's optional taxonomy). combine() unwraps the
+    // outer list back to the plain value (path or []).
     WEIGHTFILTER(
         ch_meta_taxonomy.join(ch_meta_sequences)
             .combine(ch_sequence_weights)

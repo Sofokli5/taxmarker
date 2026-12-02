@@ -6,12 +6,8 @@ from taxmarker_common import GAP_CHARS
 
 alignment, taxonomy, out_fasta = sys.argv[1:4]
 
-# Alignment gap/missing characters to strip so k-mer classification isn't
-# disrupted by columns that carry no sequence information. Real IUPAC
-# ambiguity codes (e.g. N) are kept: they represent an uncertain base call,
-# not an alignment gap. U/u (RNA uracil) is normalised to T/t: raxtax's
-# parser only understands DNA and panics on 'U' (observed on this pipeline's
-# own RNA test data), but U and T represent the same base for classification.
+# Strip gap characters; IUPAC codes such as N stay (an uncertain call, not a gap).
+# U becomes T: raxtax's parser accepts only DNA and panics on 'U'.
 SEQ_TRANSLATION = str.maketrans({c: None for c in GAP_CHARS} | {'U': 'T', 'u': 't'})
 
 tax = {}

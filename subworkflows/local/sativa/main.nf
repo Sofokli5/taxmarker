@@ -15,29 +15,6 @@
       5. Score placements, report mismatches                (sativaepang/looscore)
       6. Translate the .mis report into this pipeline's own
          mislabels.tsv/summary.txt schema                   (sativaepang/misreport)
-
-main.nf
-  └── PIPELINE_INITIALISATION   (subworkflows/local/utils_nfcore_taxmarker_pipeline/main.nf)
-  └── NFCORE_TAXMARKER
-        └── TAXMARKER            (workflows/taxmarker.nf)  ← main logic lives here
-              ├── RESOLVETAXONOMY       (modules/local/resolvetaxonomy/)
-              ├── CHECKNAMECONSISTENCY  (modules/local/checknameconsistency/)
-              ├── EMBOSS_SEQRET         (modules/nf-core/emboss/seqret/) -- normalises to FASTA
-              ├── WEIGHTED_CLUSTERING   (subworkflows/local/weighted_clustering/) -- reduce
-              │     the input to one representative per (cluster, taxon) pair before
-              │     raxtax/alignment/placement all see it (see nf-core/taxmarker#15)
-              ├── RAXTAX_PREFILTER      (subworkflows/local/raxtax_prefilter/) -- optional,
-              │     params.skip_raxtax to disable; fast self-classification triage on
-              │     unaligned sequences that drops severely mislabeled sequences before
-              │     alignment, reporting them directly instead
-              ├── ENSURE_ALIGNED        (subworkflows/local/ensure_aligned/) -- transparently
-              │     aligns unaligned input via hmmalign (params.hmm) or MAFFT; already-aligned
-              │     input passes through unchanged
-              ├── GAPFILTER / PROFILECOVER (modules/local/{gapfilter,profilecover}/)
-              ├── SATIVA (this subworkflow)
-              └── MULTIQC         (modules/nf-core/multiqc/)
-  └── PIPELINE_COMPLETION        (subworkflows/local/utils_nfcore_taxmarker_pipeline/main.nf)
-        sends email / completion summary
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
@@ -57,14 +34,14 @@ workflow SATIVA {
     ch_taxonomy   // channel: [ val(meta), path(taxonomy.tsv) ]
                   //   Tab-separated: seq_name <TAB> Kingdom;Phylum;Class;...
                   //   The taxonomic code (BAC/BOT/ZOO/VIR) is the first token.
-                  //   CHECKNAMECONSISTENCY (workflows/sativa.nf) has already verified
+                  //   CHECKNAMECONSISTENCY (workflows/taxmarker.nf) has already verified
                   //   this names the same sequences as ch_alignment and rewritten any
                   //   problematic characters (e.g. parens) by the time it gets here.
 
     ch_alignment  // channel: [ val(meta), path(alignment) ]
                   //   Aligned, labeled sequences in FASTA format -- normalised to
                   //   FASTA and, if it arrived unaligned, aligned via hmmalign or MAFFT, both
-                  //   by the caller (workflows/sativa.nf; see EMBOSS_SEQRET and
+                  //   by the caller (workflows/taxmarker.nf; see EMBOSS_SEQRET and
                   //   ENSURE_ALIGNED there) before this subworkflow ever sees it.
                   //   Sequence IDs must match the first column of ch_taxonomy.
 
@@ -77,23 +54,19 @@ workflow SATIVA {
     folds_per_job // value:   folds each leave-one-out placement job places, or null for all in one
 
     ch_ref_tree   // channel: [ val(meta), path(tree.nwk) ]
-                  //   Pre-built reference tree. Pass Channel.empty() to build one.
+                  //   Not yet used; pass [].
 
     ch_ref_model  // channel: [ val(meta), path(model.txt) ]
-                  //   RAxML-NG model file matching ch_ref_tree. Channel.empty() if none.
+                  //   Not yet used; pass [].
 
     main:
-    // ch_alignment is already FASTA (normalised once by the caller); give it a meta
-    // for the joins/tuples below.
     def ch_alignment_meta = ch_alignment.map { [ [ id: 'user-alignment' ], it ] }
 
     // ── Phase 1: Reference tree construction ───────────────────────────────────
     //
     // Build a multifurcating guide tree from taxonomy strings, then run RAxML-NG
     // with that tree as a topology constraint, under raxmlng_model; "DNA" runs
-    // RAxML-NG's own automatic model testing (MOOSE) first. The resulting
-    // tree + model are reusable across runs (pass via ch_ref_tree / ch_ref_model to
-    // skip this phase).
+    // RAxML-NG's own automatic model testing (MOOSE) first.
 
     // TODO: give externally supplied ch_ref_tree / ch_ref_model precedence over what
     // we just built, once main.nf actually exposes a way to pass them in (currently
@@ -114,9 +87,7 @@ workflow SATIVA {
     //
     // Hand the RAxML-NG tree+model to sativa-epang via -reftree/-refmodel, skipping
     // its own constrained RAxML search entirely. Joined by meta.id (not paired
-    // positionally) before splitting back into sativaepang/reference's three
-    // positional inputs, since -reftree/-refmodel carry no meta of their own -- see
-    // this project's own Nextflow channel-joining doctrine.
+    // positionally), since -reftree/-refmodel carry no meta of their own.
     def ch_reference_input = ch_alignment_meta
         .join(ch_taxonomy_meta)
         .map { meta, alignment, taxonomy -> [ meta, alignment, taxonomy, taxcode ] }

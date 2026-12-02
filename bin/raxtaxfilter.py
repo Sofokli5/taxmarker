@@ -66,7 +66,7 @@ for name, candidates in hits.items():
 
     root_index = len(declared) - opts.filter_rank  # 0-indexed, root-counted position to check
     if root_index < 0:
-        continue  # requested rank goes deeper than this lineage; nothing to check
+        continue
     if members[tuple(declared[:root_index + 1])] < 2:
         continue
 

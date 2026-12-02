@@ -28,13 +28,11 @@
     concatenate into exactly the alignment a single hmmalign run would give.
 
     Masking matters beyond tidiness: hmmalign's raw output width is match-state
-    columns *plus* the union of every sequence's own insert-state columns, so a
-    single divergent sequence's insertion pads every other sequence with extra
-    gap columns there. Left unmasked, that badly deflates a downstream non-gap-
-    proportion filter for genuinely full-length sequences too (confirmed
-    empirically: masking took the median non-gap proportion across a real
-    121-sequence archaeal 16S set from 0.61 to 0.99). Masking first makes the
-    alignment width exactly the HMM's match-state count.
+    columns plus the union of every sequence's own insert-state columns, so one
+    divergent insertion pads every other sequence with gap columns. Unmasked, that
+    deflates a downstream non-gap-proportion filter for full-length sequences too
+    (on a 121-sequence archaeal 16S set the median went from 0.61 to 0.99 when masked).
+    Masked, the alignment width is exactly the HMM's match-state count.
 
     MAFFT aligns all sequences in one job, so its time and memory grow with the
     input: it suits up to some thousands of sequences. Larger inputs need an HMM.

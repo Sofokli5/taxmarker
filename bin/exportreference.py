@@ -70,8 +70,7 @@ for candidates in by_taxon.values():
 def labels(taxon):
     return [re.sub(r'^[a-z]__', '', rank) for rank in taxon.split(';')]
 
-# Without rank prefixes the species is the rank at this depth, the deepest lineage's unless
-# given: the deepest lineage may stop at the genus.
+# No rank prefixes: the species is the rank at --species_rank, default the deepest lineage's depth (a lineage may stop at the genus).
 species_depth = species_rank or max((len(taxon.split(';')) for taxon in by_taxon), default=0)
 
 def species_name(taxon):

@@ -21,7 +21,7 @@ process GTDBWEIGHTTRANSLATE {
 
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
-    // Nextflow stages an absent optional path as an empty list -- falsy in Groovy.
+    // An absent optional path stages as an empty list, which is falsy.
     def bac120_in = bac120_metadata ? "${bac120_metadata}" : ''
     def ar53_in   = ar53_metadata   ? "${ar53_metadata}"   : ''
     """

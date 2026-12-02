@@ -29,9 +29,7 @@ input:
         type: directory
         description: |
           The `*.l1o_tasks` directory produced by `sativaepang/looplace`, read only
-          for its `manifest.json`'s `n_leaves` (the number of leaf sequences actually
-          scored -- distinct from `n_folds`, the number of leave-batch-out folds,
-          25 by default regardless of input size) to report the total scored.
+          for its `manifest.json`'s `n_leaves`, the number of sequences scored.
         pattern: "*.l1o_tasks"
 output:
   mislabels:

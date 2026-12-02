@@ -46,7 +46,7 @@ Only `--sequences` records matching GTDB's own `ssu_all` naming convention (`<ac
 
 If `--sequence_weights` is also given, that file wins (with a warning) -- the same precedent as an explicit `--taxonomy` file winning over taxonomy embedded in `--sequences` headers.
 
-The formula, converged on [issue #15](https://github.com/nf-core/taxmarker/issues/15) and calibrated against real GTDB r226 metadata:
+The formula, calibrated against real GTDB r226 metadata:
 
 ```
 weight = category_term + quality_score + type_material_term + contig_len_term + mismatch_penalty
@@ -64,7 +64,9 @@ mismatch_penalty:  shallowest rank (domain->genus) where gtdb_taxonomy disagrees
 ```
 
 The `mismatch_penalty` term catches a genome whose declared (GTDB, marker-protein-based) taxonomy disagrees with an independent classification of its own extracted 16S sequence (SILVA, BLAST-based) -- a strong, cheap signal for a contaminating or mislabeled 16S copy that checkm2's own quality score is blind to (it's marker-protein based, so a perfect-looking genome can still carry a bad 16S).
-The penalty magnitude at each rank is deliberately larger than the maximum plausible positive total from the other four terms (118), so a genome with a shallow-rank mismatch reliably drops below `--min_weight 0` regardless of how good it otherwise looks -- **using `--upstream GTDB` without also setting `--min_weight 0` means these mismatches are computed but never actually excluded.**
+The penalty at domain (-200) and phylum (-150) is larger than the maximum plausible positive total from the other four terms (118), so a genome with a mismatch at those ranks reliably drops below `--min_weight 0` regardless of how good it otherwise looks.
+The smaller penalties at class to genus (-40 to -5) can be outweighed by a good genome.
+**Using `--upstream GTDB` without also setting `--min_weight 0` means these mismatches are computed but never actually excluded.**
 
 GTDB and SILVA independently revise taxonomic nomenclature over time (e.g. `Desulfobacterota`/`Thermodesulfobacteriota` are the same phylum under different names), so a naive name comparison would double-count nomenclature drift as contamination signal.
 To avoid this, synonym sets are built per rank from isolate-only GTDB/SILVA co-occurrence in the same metadata file: a SILVA name occurring for at least 5% of a GTDB name's isolate rows at a given rank is treated as an accepted synonym there, checked empirically against real GTDB r226 data (true synonyms sit at ~90-100% co-occurrence, genuine errors under ~1%).

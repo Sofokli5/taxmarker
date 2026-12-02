@@ -1,64 +1,56 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "taxonomytree"
-description: write your description here
+description: |
+  Build a Newick guide tree from a taxonomy file.
+  Each rank is a node and each sequence is a leaf under its last rank.
 keywords:
-  - sort
-  - example
-  - genomics
+  - taxonomy
+  - phylogeny
+  - newick
+  - taxmarker
 tools:
-  - "sativa":
-      description: ""
-      homepage: ""
-      documentation: ""
-      tool_dev_url: ""
-      doi: ""
-      licence: null
-      identifier: null
+  - "python":
+      description: "Python programming language"
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/"
+      tool_dev_url: "https://github.com/python/cpython"
+      licence: ["PSF-2.0"]
+      identifier: ""
 
 input:
   - - meta:
         type: map
         description: Groovy Map containing sample information. e.g. `[
           id:'sample1' ]`
-    - input:
+    - taxonomy:
         type: file
-        description: ""
-        pattern: ""
-        ontologies:
-          - edam: ""
+        description: Tab-separated taxonomy labels (seq_name<TAB>rank1;rank2;...).
+        pattern: "*.{tax,tsv}"
 output:
-  output:
+  guide_tree:
     - - meta:
           type: map
           description: Groovy Map containing sample information. e.g. `[
             id:'sample1' ]`
-      - "*":
+      - "*.guide.nwk":
           type: file
-          description: ""
-          pattern: ""
-          ontologies:
-            - edam: ""
-  versions_sativa:
+          description: Newick tree of the taxonomy, without branch lengths.
+          pattern: "*.guide.nwk"
+  versions:
     - - ${task.process}:
           type: string
           description: The name of the process
-      - sativa:
+      - python:
           type: string
-          description: The name of the tool
-      - sativa --version:
-          type: eval
-          description: The expression to obtain the version of the tool
+          description: The version of Python
 topics:
   versions:
     - - ${task.process}:
           type: string
           description: The name of the process
-      - sativa:
+      - python:
           type: string
-          description: The name of the tool
-      - sativa --version:
-          type: eval
-          description: The expression to obtain the version of the tool
+          description: The version of Python
 authors:
   - "@erikrikarddaniel"
 maintainers:

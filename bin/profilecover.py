@@ -12,11 +12,8 @@ parser.add_argument('out_taxonomy')
 parser.add_argument('out_alignment')
 parser.add_argument('out_excluded')
 parser.add_argument('--min-coverage', type=float, default=0.8,
-                     help='Minimum proportion of the HMM profile a sequence must cover '
-                          '(non-gap columns in an alignment already masked down to '
-                          'match-state columns by HMMER_ESLALIMASK) to be kept; '
-                          'sequences below this are too short/incomplete to place '
-                          'reliably and are reported separately instead.')
+                     help='Minimum proportion of profile match-state columns a sequence must cover '
+                          '(non-gap columns of the masked alignment).')
 parser.add_argument('--rescue-floor', type=float, default=None,
                      help='For a taxon with no sequence at or above --min-coverage, keep its '
                           'best-covered sequence if that reaches this floor.')
