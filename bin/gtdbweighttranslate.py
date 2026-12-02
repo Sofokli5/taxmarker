@@ -117,7 +117,11 @@ def mismatch_penalty(gtdb_taxonomy, ssu_silva_taxonomy):
         g_name, s_name = g_ranks[i], s_ranks[i]
         if g_name is None or s_name is None:
             continue
-        if s_name not in synonyms[i].get(g_name, set()):
+        # A GTDB name without isolate genomes has no learned synonyms, so a different SILVA name
+        # is no evidence of a mismatch; this holds for every taxon known only from MAGs.
+        if s_name == g_name or g_name not in synonyms[i]:
+            continue
+        if s_name not in synonyms[i][g_name]:
             return MISMATCH_PENALTY[rank]
     return 0
 

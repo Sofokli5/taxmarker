@@ -274,6 +274,117 @@ nextflow_process {
 
     }
 
+    test("taxon without isolate genomes -- no penalty, whatever SILVA calls it") {
+
+        when {
+            process {
+                """
+                def header = 'accession\\tcheckm2_completeness\\tcheckm2_contamination\\tcheckm_completeness\\tcheckm_contamination\\tncbi_genome_category\\tncbi_type_material_designation\\tgtdb_taxonomy\\tssu_silva_taxonomy'
+                // Only MAGs of PhylumM exist, so there is no isolate evidence about which SILVA names it may carry.
+                def rows = []
+                rows << [ 'RS_GCF_000000091.1', '', '', '', '', 'derived from metagenome', 'na',
+                    'd__Bacteria;p__PhylumM;c__ClassM;o__OrderM;f__FamilyM;g__GenusM;s__GenusM speciesM',
+                    'Bacteria;SilvaPhylumOther;ClassM;OrderM;FamilyM;GenusM;GenusM speciesM' ]
+                def metadata = File.createTempFile('test', '.bac120_metadata.tsv')
+                metadata.text = header + '\\n' + rows.collect { row -> row.join('\\t') }.join('\\n') + '\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>RS_GCF_000000091.1~NZ_CONTIG.1\\nACGT\\n'
+                input[0] = [ [ id:'test' ], file(seq.toString()) ]
+                input[1] = file(metadata.toString())
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def weights = path(process.out.weights[0][1]).text
+            def weight = weights.readLines().find { it.startsWith('RS_GCF_000000091.1_NZ_CONTIG.1\t') }.split('\t')[1] as Double
+            // MAG(0) + quality(0) + type_material na(0) + contig_len(0) + mismatch(0, no isolate evidence at any rank)
+            assertAll(
+                { assert weight == 0.0 },
+            )
+        }
+
+    }
+
+    test("equal GTDB and SILVA names are never a mismatch, even when isolates disagree") {
+
+        when {
+            process {
+                """
+                def header = 'accession\\tcheckm2_completeness\\tcheckm2_contamination\\tcheckm_completeness\\tcheckm_contamination\\tncbi_genome_category\\tncbi_type_material_designation\\tgtdb_taxonomy\\tssu_silva_taxonomy'
+                // Isolates of PhylumE carry SilvaPhylumE; the MAG carries the GTDB name itself, which is not in that synonym set.
+                def rows = []
+                (1..20).each { i -> rows << [ 'RS_GCF_4' + i.toString().padLeft(8, '0') + '.1', '', '', '', '', 'none', 'na',
+                    'd__Bacteria;p__PhylumE;c__ClassX;o__OrderX;f__FamilyX;g__GenusX;s__GenusX speciesX',
+                    'Bacteria;SilvaPhylumE;ClassX;OrderX;FamilyX;GenusX;GenusX speciesX' ] }
+                rows << [ 'RS_GCF_000000092.1', '', '', '', '', 'derived from metagenome', 'na',
+                    'd__Bacteria;p__PhylumE;c__ClassX;o__OrderX;f__FamilyX;g__GenusX;s__GenusX speciesX',
+                    'Bacteria;PhylumE;ClassX;OrderX;FamilyX;GenusX;GenusX speciesX' ]
+                def metadata = File.createTempFile('test', '.bac120_metadata.tsv')
+                metadata.text = header + '\\n' + rows.collect { row -> row.join('\\t') }.join('\\n') + '\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>RS_GCF_000000092.1~NZ_CONTIG.1\\nACGT\\n'
+                input[0] = [ [ id:'test' ], file(seq.toString()) ]
+                input[1] = file(metadata.toString())
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def weights = path(process.out.weights[0][1]).text
+            def weight = weights.readLines().find { it.startsWith('RS_GCF_000000092.1_NZ_CONTIG.1\t') }.split('\t')[1] as Double
+            // MAG(0) + quality(0) + type_material na(0) + contig_len(0) + mismatch(0, SILVA name equals the GTDB name)
+            assertAll(
+                { assert weight == 0.0 },
+            )
+        }
+
+    }
+
+    test("no evidence at phylum rank, disagreement at class rank -- the class penalty applies") {
+
+        when {
+            process {
+                """
+                def header = 'accession\\tcheckm2_completeness\\tcheckm2_contamination\\tcheckm_completeness\\tcheckm_contamination\\tncbi_genome_category\\tncbi_type_material_designation\\tgtdb_taxonomy\\tssu_silva_taxonomy'
+                // PhylumNew has no isolates, but isolates of ClassY (under another phylum) always carry SilvaClassY.
+                def rows = []
+                (1..20).each { i -> rows << [ 'RS_GCF_5' + i.toString().padLeft(8, '0') + '.1', '', '', '', '', 'none', 'na',
+                    'd__Bacteria;p__PhylumIso;c__ClassY;o__OrderX;f__FamilyX;g__GenusX;s__GenusX speciesX',
+                    'Bacteria;PhylumIso;SilvaClassY;OrderX;FamilyX;GenusX;GenusX speciesX' ] }
+                rows << [ 'RS_GCF_000000093.1', '', '', '', '', 'derived from metagenome', 'na',
+                    'd__Bacteria;p__PhylumNew;c__ClassY;o__OrderX;f__FamilyX;g__GenusX;s__GenusX speciesX',
+                    'Bacteria;SilvaPhylumNew;ClassWrong;OrderX;FamilyX;GenusX;GenusX speciesX' ]
+                def metadata = File.createTempFile('test', '.bac120_metadata.tsv')
+                metadata.text = header + '\\n' + rows.collect { row -> row.join('\\t') }.join('\\n') + '\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>RS_GCF_000000093.1~NZ_CONTIG.1\\nACGT\\n'
+                input[0] = [ [ id:'test' ], file(seq.toString()) ]
+                input[1] = file(metadata.toString())
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def weights = path(process.out.weights[0][1]).text
+            def weight = weights.readLines().find { it.startsWith('RS_GCF_000000093.1_NZ_CONTIG.1\t') }.split('\t')[1] as Double
+            // MAG(0) + quality(0) + type_material na(0) + contig_len(0) + mismatch(-40, class; phylum has no isolate evidence)
+            assertAll(
+                { assert weight == -40.0 },
+            )
+        }
+
+    }
+
     test("bac120 and ar53 metadata merged") {
 
         when {
