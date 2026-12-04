@@ -82,6 +82,15 @@ output:
           type: file
           description: Sequences with their original headers, one file per count.
           pattern: "*.*.general.fna.gz"
+  warnings:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - "*.warnings.txt":
+          type: file
+          description: One line per warning, e.g. the rank taken as the species when no lineage has rank prefixes; empty if none.
+          pattern: "*.warnings.txt"
   versions:
     - versions.yml:
         type: file
