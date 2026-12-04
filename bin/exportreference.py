@@ -7,9 +7,9 @@ import sys
 from Bio import SeqIO
 from taxmarker_common import sanitize, GAP_CHARS
 
-sequences_in, taxonomy_in, selection_in, verified_in, mislabels_in, prefix = sys.argv[1:7]
-species_rank = int(sys.argv[7]) if sys.argv[7] else None
-counts = [None if n == 'all' else int(n) for n in sys.argv[8:]]
+sequences_in, taxonomy_in, selection_in, verified_in, mislabels_in, prefix, warnings_out = sys.argv[1:8]
+species_rank = int(sys.argv[8]) if sys.argv[8] else None
+counts = [None if n == 'all' else int(n) for n in sys.argv[9:]]
 
 
 def opener(path):
@@ -73,9 +73,17 @@ def labels(taxon):
 # No rank prefixes: the species is the rank at --species_rank, default the deepest lineage's depth (a lineage may stop at the genus).
 species_depth = species_rank or max((len(taxon.split(';')) for taxon in by_taxon), default=0)
 
+def has_rank_prefixes(taxon):
+    return any(re.match(r'^[a-z]__', r) for r in taxon.split(';'))
+
+with open(warnings_out, 'w') as fh:
+    if not species_rank and by_taxon and not any(map(has_rank_prefixes, by_taxon)):
+        print(f"No lineage has rank prefixes, so addSpecies() takes rank {species_depth}, the last rank of the deepest lineage, as the species. "
+              "Set --export_species_rank if the deepest lineage stops above the species.", file=fh)
+
 def species_name(taxon):
     ranks = taxon.split(';')
-    if any(re.match(r'^[a-z]__', r) for r in ranks):
+    if has_rank_prefixes(taxon):
         by_rank = {r[0]: r[3:] for r in ranks if re.match(r'^[a-z]__', r)}
         genus, species = by_rank.get('g', ''), by_rank.get('s', '')
     elif len(ranks) >= max(2, species_depth):

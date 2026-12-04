@@ -17,6 +17,7 @@ process EXPORTREFERENCE {
     tuple val(meta), path("*.assignTaxonomy.fna.gz"), emit: assigntaxonomy
     tuple val(meta), path("*.general.fna.gz"),        emit: general
     tuple val(meta), path("*.names.txt"),             emit: names
+    tuple val(meta), path("*.warnings.txt"),          emit: warnings
     path "versions.yml",                              emit: versions, topic: versions
 
     when:
@@ -29,7 +30,7 @@ process EXPORTREFERENCE {
     def mislabels_in = mislabels ? "${mislabels}" : ''
     """
     exportreference.py "${sequences}" "${taxonomy}" "${selection_in}" "${verified}" "${mislabels_in}" \\
-        "${prefix}" "${species_rank}" ${counts.join(' ')}
+        "${prefix}" "${prefix}.warnings.txt" "${species_rank}" ${counts.join(' ')}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -43,7 +44,7 @@ process EXPORTREFERENCE {
     def names = counts.collect { n -> "${prefix}.${n == 'all' ? 'all' : 'n' + n}.names.txt" }.join(' ')
     """
     for f in ${files}; do echo -n | gzip > \$f; done
-    touch ${names}
+    touch ${names} ${prefix}.warnings.txt
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')

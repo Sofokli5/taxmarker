@@ -441,4 +441,21 @@ nextflow_pipeline {
             assert new File("$launchDir/meta/nextflow.log").text.contains("WARN  nextflow.Nextflow - --run_divided_tree_search has no effect")
         }
     }
+
+    test("-profile test, a species rank without an export warns") {
+
+        when {
+            params {
+                outdir              = "$outputDir"
+                skip_clustering     = true
+                skip_sativa         = true
+                export_species_rank = 7
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File("$launchDir/meta/nextflow.log").text.contains("WARN  nextflow.Nextflow - --export_species_rank has no effect")
+        }
+    }
 }

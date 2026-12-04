@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- [#NN](https://github.com/nf-core/taxmarker/pull/NN) The run warns when `--export_species_rank` is set without an export. When it is unset and no lineage has rank prefixes, the run warns which rank the `addSpecies()` export takes as the species (by @erikrikarddaniel)
+
 ### `Fixed`
 
 - [#120](https://github.com/nf-core/taxmarker/pull/120) A task that fails with an out-of-memory exit code after its last retry no longer ends the whole run and kills the tasks still running: the retry rule now stops retrying at `maxRetries`. The `sativa-epang` steps get two retries, so their memory request can grow to three times the first one. Fixes [#119](https://github.com/nf-core/taxmarker/issues/119) (by @erikrikarddaniel, reviewed by @FelixKrueger)

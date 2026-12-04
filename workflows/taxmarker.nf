@@ -329,6 +329,9 @@ workflow TAXMARKER {
     if (run_reference && !export_counts.contains(1)) {
         export_counts += 1
     }
+    if (export_species_rank && !export_counts) {
+        log.warn("--export_species_rank has no effect without --export_n_per_species or --run_reference.")
+    }
     if (export_counts) {
         EXPORTREFERENCE(
             ch_sequences_for_resolve
@@ -340,6 +343,12 @@ workflow TAXMARKER {
             export_counts,
             export_species_rank ?: ''
         )
+        EXPORTREFERENCE.out.warnings.subscribe { _meta, warnings_file ->
+            def text = warnings_file.text.trim()
+            if (text) {
+                log.warn(text)
+            }
+        }
     }
 
     //

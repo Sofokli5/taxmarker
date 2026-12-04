@@ -250,6 +250,7 @@ nextflow_process {
             assertAll(
                 { assert ids(process.out.general).size() == 4 },
                 { assert ids(process.out.addspecies) == [ '>OK Gz zeta' ] },
+                { assert path(process.out.warnings[0][1]).text == '' },
             )
         }
 
@@ -286,6 +287,9 @@ nextflow_process {
                 { assert ids(process.out.general).size() == 3 },
                 // ... but the last two ranks of a lineage that was cut short are a genus and a family, not a species.
                 { assert ids(process.out.addspecies) == [ '>OK Gx one' ] },
+                { assert path(process.out.warnings[0][1]).readLines() == [
+                    'No lineage has rank prefixes, so addSpecies() takes rank 5, the last rank of the deepest lineage, as the species. Set --export_species_rank if the deepest lineage stops above the species.',
+                ] },
                 // DADA2's assignTaxonomy pads a short lineage by appending to its header: without the
                 // trailing ';' the padding sticks to the last rank (Family_DADA2_UNSPECIFIED).
                 { assert ids(process.out.assigntaxonomy) == [
@@ -326,6 +330,7 @@ nextflow_process {
             assertAll(
                 { assert ids(process.out.general).size() == 2 },
                 { assert ids(process.out.addspecies) == [] },
+                { assert path(process.out.warnings[0][1]).text == '' },
             )
         }
 
