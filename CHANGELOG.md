@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
-- [#NN](https://github.com/nf-core/taxmarker/pull/NN) The run warns when `--export_species_rank` is set without an export. When it is unset and no lineage has rank prefixes, the run warns which rank the `addSpecies()` export takes as the species (by @erikrikarddaniel)
+- [#132](https://github.com/nf-core/taxmarker/pull/132) The run warns when `--export_species_rank` is set without an export. When it is unset and no lineage has rank prefixes, the run warns which rank the `addSpecies()` export takes as the species (by @erikrikarddaniel)
 - [#111](https://github.com/nf-core/taxmarker/pull/111) The Python code of local modules moved from the process scripts to files in `bin/` (by @erikrikarddaniel, reviewed by @nictru)
 
 ### `Fixed`
