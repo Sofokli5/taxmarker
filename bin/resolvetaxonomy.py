@@ -4,6 +4,7 @@ import gzip
 import re
 import sys
 from Bio import SeqIO
+from taxmarker_common import sanitize
 
 taxonomy_in, sequences_in, taxonomy_out, sequences_out, warnings_out, unresolved_pattern = sys.argv[1:7]
 try:
@@ -62,16 +63,19 @@ if taxonomy_in:
         )
     with opener(taxonomy_in) as fh_in:
         for line in fh_in:
+            if not line.strip():
+                continue
             name, _, lineage = line.rstrip('\n').partition('\t')
             lineages[name] = trim_lineage(lineage)
     # --taxonomy may cover more than --sequences, e.g. after --seqgrep.
-    sequence_ids = {record.id for record in records}
-    without_sequence = [name for name in lineages if name not in sequence_ids]
+    # Names that differ only in replaced characters are the same sequence to CHECKNAMECONSISTENCY.
+    sequence_ids = {sanitize(record.id) for record in records}
+    without_sequence = [name for name in lineages if sanitize(name) not in sequence_ids]
     if without_sequence:
         warnings.append(
             'Ignored ' + str(len(without_sequence)) + ' --taxonomy row(s) whose sequence is not in --sequences.'
         )
-        lineages = {name: lineage for name, lineage in lineages.items() if name in sequence_ids}
+        lineages = {name: lineage for name, lineage in lineages.items() if sanitize(name) in sequence_ids}
 else:
     missing = [record.id for record in records if not embedded_taxonomy(record)]
     if missing:
@@ -89,8 +93,8 @@ if unannotated:
         'Dropped ' + str(len(unannotated)) + ' sequence(s) without any taxonomic annotation: '
         + ', '.join(unannotated)
     )
-    dropped = set(unannotated)
-    records = [record for record in records if record.id not in dropped]
+    dropped = {sanitize(name) for name in unannotated}
+    records = [record for record in records if sanitize(record.id) not in dropped]
     if not records:
         sys.exit('No sequence has a taxonomic annotation.')
 

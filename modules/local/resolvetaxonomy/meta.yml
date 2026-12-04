@@ -7,9 +7,9 @@ description: |
   GTDB-style (`>id taxonomy;string`), dropping a trailing bracketed metadata block if
   present. Headers are always stripped down to a bare id in the output sequences,
   regardless of which taxonomy source was used. Accepts gzipped --sequences input.
-  Trailing empty or placeholder ranks (`unresolved_pattern`) are trimmed,
-  sequences left with no annotation are dropped,
-  and `--taxonomy` rows without a sequence are ignored; each of these is reported in the warnings file.
+  Trailing empty or placeholder ranks (`unresolved_pattern`) are trimmed.
+  Sequences left with no annotation are dropped and `--taxonomy` rows without a sequence are ignored,
+  both reported in the warnings file.
 keywords:
   - taxonomy
   - fasta

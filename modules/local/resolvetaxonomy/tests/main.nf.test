@@ -579,6 +579,42 @@ nextflow_process {
 
     }
 
+    test("taxmarker - taxonomy rows match sequences whose names differ only by a replaced character") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('resolvetaxonomy_replaced', '.tax')
+                tax.text = [
+                    'A_1\\td__A;p__B',
+                    'B~2\\td__A;p__C',
+                    '',
+                    'Unannotated_3\\t;;',
+                ].join('\\n') + '\\n'
+                def fasta = File.createTempFile('resolvetaxonomy_replaced', '.fasta')
+                fasta.text = ['A~1', 'B_2', 'Unannotated~3'].collect { ">\${it}\\nACGT\\n" }.join()
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def taxonomy = path(process.out.taxonomy[0][1]).readLines()
+            def ids = path(process.out.sequences[0][1]).readLines().findAll { it.startsWith('>') }
+            def warnings = path(process.out.warnings[0][1]).readLines()
+
+            assertAll(
+                { assert taxonomy == ['A_1\td__A;p__B', 'B~2\td__A;p__C'] },
+                { assert ids == ['>A~1', '>B_2'] },
+                { assert warnings == ['Dropped 1 sequence(s) without any taxonomic annotation: Unannotated_3'] },
+            )
+        }
+
+    }
+
     test("taxmarker - embedded taxonomy - sequences without any annotation are dropped") {
 
         when {
