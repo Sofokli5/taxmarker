@@ -552,6 +552,8 @@ A species with few sequences, but at least `--unseparable_min_placed` placed, th
 
 [MultiQC](http://multiqc.info) is a visualization tool that generates a single HTML report summarising the run.
 For this pipeline the report holds the software versions of every tool, for future traceability, a summary of the parameters and a description of the methods.
+The methods description cites the tools that ran, with their references; a step that was skipped is not cited.
+It also cites the Catalogue of Life when the [taxonomy backbone check](#taxonomy-backbone) used a release of it, but not for a name table given by path.
 For more information about how to use MultiQC reports, see <http://multiqc.info>.
 
 ### Pipeline information

@@ -88,6 +88,7 @@ workflow TAXONOMY_BACKBONE {
     decisions = TAXONOMYBACKBONE_CHECK.out.decisions // channel: [ val(meta), path(tsv) ]
     warnings  = TAXONOMYBACKBONE_CHECK.out.warnings  // channel: [ val(meta), path(txt) ]
     summary   = TAXONOMYBACKBONE_CHECK.out.summary   // channel: [ val(meta), path(txt) ]
+    backbone  = ch_backbone                          // channel: [ path(table), path(info) ]; the info file only for a CoL release or archive, [ [], [] ] when none could be built
 }
 
 // A name table (header `name<TAB>rank...`, plain or gzipped) is used as it is; any other

@@ -150,6 +150,7 @@ workflow TAXMARKER {
     // of the run; without it, the input's own are kept. Skipped for GTDB input, which is
     // its own backbone, so nothing is downloaded for it.
     //
+    def ch_col_used = channel.value(false) // the methods text cites the Catalogue of Life only when a release of it was used
     if (taxonomy_backbone != 'none' && upstream != 'GTDB') {
         TAXONOMY_BACKBONE(
             ch_taxonomy_checked,
@@ -160,6 +161,9 @@ workflow TAXMARKER {
         )
         TAXONOMY_BACKBONE.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
         TAXONOMY_BACKBONE.out.summary.subscribe { _meta, summary_file -> logText(summary_file, false) }
+        // A name table given by path has no info file, and with auto nothing is built for
+        // a taxonomy of prokaryotes or after a failed download.
+        ch_col_used = TAXONOMY_BACKBONE.out.backbone.map { _table, info -> info instanceof Path }
         if (taxonomy_backbone_apply) {
             ch_taxonomy_checked = TAXONOMY_BACKBONE.out.taxonomy
         } else {
@@ -401,7 +405,37 @@ workflow TAXMARKER {
     def ch_multiqc_custom_methods_description = multiqc_methods_description
         ? file(multiqc_methods_description, checkIfExists: true)
         : file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true)
-    def ch_methods_description = channel.value(methodsDescriptionText(ch_multiqc_custom_methods_description))
+    // Cite only the tools that ran. Whether the input needed aligning is known only once
+    // PREPAREINPUT has read it, and whether a Catalogue of Life release was used only once
+    // the backbone is built, so the text is built from both.
+    def ch_methods_description = ch_aligned.combine(ch_col_used).map { _meta, aligned, col_used ->
+        def tools_used = ['biopython', 'multiqc']
+        if (seqgrep) {
+            tools_used += 'seqkit'
+        }
+        if (taxonomy_backbone != 'none' && upstream != 'GTDB') {
+            tools_used += 'gnparser'
+        }
+        if (col_used) {
+            tools_used += 'col'
+        }
+        if (run_clustering) {
+            tools_used += 'vsearch'
+        }
+        if (run_raxtax) {
+            tools_used += 'raxtax'
+        }
+        if (!aligned) {
+            tools_used += hmm ? 'hmmer' : 'mafft'
+        }
+        if (run_sativa || run_reference) {
+            tools_used += 'raxmlng'
+        }
+        if (run_sativa) {
+            tools_used += ['epang', 'sativa', 'sativaepang']
+        }
+        methodsDescriptionText(ch_multiqc_custom_methods_description, tools_used)
+    }
     ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
     MULTIQC(
         ch_multiqc_files.flatten().collect().map { files ->

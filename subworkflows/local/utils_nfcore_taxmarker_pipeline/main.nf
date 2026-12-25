@@ -166,31 +166,83 @@ workflow PIPELINE_COMPLETION {
 //
 // Generate methods description for MultiQC
 //
-def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def citation_text = [
-            "Tools used in the workflow included:",
-            "MultiQC (Ewels et al. 2016)",
-            "."
-        ].join(' ').trim()
-
-    return citation_text
+// Every tool a run can use, in the order the pipeline runs them, with its in-text
+// citation and its bibliography entry (the references of CITATIONS.md). The workflow
+// says which tools ran; only those are cited. Data sources such as GTDB are not tools
+// and have no entry here, with one exception: the Catalogue of Life, which the pipeline
+// downloads by itself, so users may not know they used it, and whose licence
+// (CC BY 4.0) asks for credit.
+def toolReferences() {
+    return [
+        seqkit: [
+            'SeqKit (Shen et al. 2016)',
+            '<li>Shen, W., Le, S., Li, Y., & Hu, F. (2016). SeqKit: a cross-platform and ultrafast toolkit for FASTA/Q file manipulation. PLoS One, 11(10), e0163962. doi: <a href="https://doi.org/10.1371/journal.pone.0163962">10.1371/journal.pone.0163962</a></li>'
+        ],
+        biopython: [
+            'Biopython (Cock et al. 2009)',
+            '<li>Cock, P. J., Antao, T., Chang, J. T., Chapman, B. A., Cox, C. J., Dalke, A., Friedberg, I., Hamelryck, T., Kauff, F., Wilczynski, B., & de Hoon, M. J. (2009). Biopython: freely available Python tools for computational molecular biology and bioinformatics. Bioinformatics, 25(11), 1422-1423. doi: <a href="https://doi.org/10.1093/bioinformatics/btp163">10.1093/bioinformatics/btp163</a></li>'
+        ],
+        gnparser: [
+            'gnparser (Mozzherin et al. 2017)',
+            '<li>Mozzherin, D. Y., Myltsev, A. A., & Patterson, D. J. (2017). "gnparser": a powerful parser for scientific names based on Parsing Expression Grammar. BMC Bioinformatics, 18(1), 279. doi: <a href="https://doi.org/10.1186/s12859-017-1663-3">10.1186/s12859-017-1663-3</a></li>'
+        ],
+        col: [
+            'the Catalogue of Life (Bánki et al. 2026)',
+            '<li>Bánki, O., Roskov, Y., Hernández Robles, D. R., Plata Corredor, C. A., et al. (2026). Catalogue of Life (COL26 Base, 2026-12-04). Catalogue of Life, Amsterdam, Netherlands. ISSN 2405-8858. doi: <a href="https://doi.org/10.48580/dgzzv">10.48580/dgzzv</a></li>'
+        ],
+        vsearch: [
+            'VSEARCH (Rognes et al. 2016)',
+            '<li>Rognes, T., Flouri, T., Nichols, B., Quince, C., & Mahé, F. (2016). VSEARCH: a versatile open source tool for metagenomics. PeerJ, 4, e2584. doi: <a href="https://doi.org/10.7717/peerj.2584">10.7717/peerj.2584</a></li>'
+        ],
+        raxtax: [
+            'raxtax (Wahl et al. 2025)',
+            '<li>Wahl, N. A., Koutsovoulos, G., Bettisworth, B., & Stamatakis, A. (2025). raxtax: a k-mer-based non-Bayesian taxonomic classifier. Bioinformatics, 41(12), btaf620. doi: <a href="https://doi.org/10.1093/bioinformatics/btaf620">10.1093/bioinformatics/btaf620</a></li>'
+        ],
+        mafft: [
+            'MAFFT (Katoh and Standley 2013)',
+            '<li>Katoh, K., & Standley, D. M. (2013). MAFFT multiple sequence alignment software version 7: improvements in performance and usability. Molecular Biology and Evolution, 30(4), 772-780. doi: <a href="https://doi.org/10.1093/molbev/mst010">10.1093/molbev/mst010</a></li>'
+        ],
+        hmmer: [
+            'HMMER (Eddy 2011)',
+            '<li>Eddy, S. R. (2011). Accelerated profile HMM searches. PLoS Computational Biology, 7(10), e1002195. doi: <a href="https://doi.org/10.1371/journal.pcbi.1002195">10.1371/journal.pcbi.1002195</a></li>'
+        ],
+        raxmlng: [
+            'RAxML-NG (Kozlov et al. 2019)',
+            '<li>Kozlov, A. M., Darriba, D., Flouri, T., Morel, B., & Stamatakis, A. (2019). RAxML-NG: a fast, scalable and user-friendly tool for maximum likelihood phylogenetic inference. Bioinformatics, 35(21), 4453-4455. doi: <a href="https://doi.org/10.1093/bioinformatics/btz305">10.1093/bioinformatics/btz305</a></li>'
+        ],
+        epang: [
+            'EPA-ng (Barbera et al. 2019)',
+            '<li>Barbera, P., Kozlov, A. M., Czech, L., Morel, B., Darriba, D., Flouri, T., & Stamatakis, A. (2019). EPA-ng: massively parallel evolutionary placement of genetic sequences. Systematic Biology, 68(2), 365-369. doi: <a href="https://doi.org/10.1093/sysbio/syy054">10.1093/sysbio/syy054</a></li>'
+        ],
+        sativa: [
+            'SATIVA (Kozlov et al. 2016)',
+            '<li>Kozlov, A. M., Zhang, J., Yilmaz, P., Glöckner, F. O., & Stamatakis, A. (2016). Phylogeny-aware identification and correction of taxonomically mislabeled sequences. Nucleic Acids Research, 44(11), 5022-5033. doi: <a href="https://doi.org/10.1093/nar/gkw396">10.1093/nar/gkw396</a></li>'
+        ],
+        sativaepang: [
+            'sativa-epang (https://github.com/Aaramis/sativa-epang)',
+            '<li>sativa-epang: leave-one-out placement and scoring with RAxML-NG and EPA-ng. <a href="https://github.com/Aaramis/sativa-epang">https://github.com/Aaramis/sativa-epang</a></li>'
+        ],
+        multiqc: [
+            'MultiQC (Ewels et al. 2016)',
+            '<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics, 32(19), 3047-3048. doi: <a href="https://doi.org/10.1093/bioinformatics/btw354">10.1093/bioinformatics/btw354</a></li>'
+        ],
+    ]
 }
 
-def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def reference_text = [
-            "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
-        ].join(' ').trim()
-
-    return reference_text
+// The references of the tools that ran, in pipeline order.
+def usedToolReferences(tools_used) {
+    return toolReferences().findAll { tool, _reference -> tool in tools_used }.values()
 }
 
-def methodsDescriptionText(mqc_methods_yaml) {
+def toolCitationText(tools_used) {
+    return 'Tools used in the workflow included: ' + usedToolReferences(tools_used).collect { reference -> reference[0] }.join(', ') + '.'
+}
+
+def toolBibliographyText(tools_used) {
+    return usedToolReferences(tools_used).collect { reference -> reference[1] }.join(' ')
+}
+
+def methodsDescriptionText(mqc_methods_yaml, tools_used) {
     // Convert  to a named map so can be used as with familiar NXF ${workflow} variable syntax in the MultiQC YML file
     def meta = [:]
     meta.workflow = workflow.toMap()
@@ -211,12 +263,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     meta["nodoi_text"] = meta.manifest_map.doi ? "" : "<li>If available, make sure to update the text to include the Zenodo DOI of version of the pipeline used. </li>"
 
     // Tool references
-    meta["tool_citations"] = ""
-    meta["tool_bibliography"] = ""
-
-    // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
-    // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
-    // meta["tool_bibliography"] = toolBibliographyText()
+    meta["tool_citations"] = toolCitationText(tools_used)
+    meta["tool_bibliography"] = toolBibliographyText(tools_used)
 
 
     def methods_text = mqc_methods_yaml.text
