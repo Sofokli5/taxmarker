@@ -4,7 +4,7 @@ import re
 import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
-from taxmarker_common import opener, rank_name, sanitize
+from taxmarker_common import GAP_CHARS, opener, rank_name, sanitize
 
 taxonomy_in, sequences_in, taxonomy_out, sequences_out, warnings_out, aligned_out, unresolved_pattern = sys.argv[1:8]
 try:
@@ -39,13 +39,15 @@ def embedded_taxonomy(record):
     # GTDB puts the taxonomy after the id.
     # A trailing `[key=value]` block (locus_tag, contig_len, ...) is dropped: it varies per record and would give same-taxon records different taxonomies.
     text = record.description[len(record.id):].strip()
-    return text.split(' [', 1)[0]
+    # A name in brackets, such as [Clostridium] innocuum, has no `=`.
+    return re.split(r' \[[^][=]*=', text, maxsplit=1)[0]
 
 # SATIVA reads a trailing placeholder or empty rank as a real taxon name, so every
 # lineage must end at its last named rank. A rank matching the pattern is never the
 # only one left: an annotated sequence keeps its first rank.
+# Later steps compare lineages as text, so spaces around a rank would make two taxa of one.
 def trim_lineage(lineage):
-    ranks = lineage.split(';')
+    ranks = [rank.strip() for rank in lineage.split(';')]
     while ranks:
         name = rank_name(ranks[-1])
         if not name or (len(ranks) > 1 and unresolved is not None and unresolved.search(name)):
@@ -91,12 +93,15 @@ if with_invalid:
         + ' sequence(s): ' + ', '.join(with_invalid)
     )
 
+def has_residues(record):
+    return bool(str(record.seq).strip(GAP_CHARS))
+
 # An empty record has nothing to test, and one would make an aligned input look unaligned.
-empty = [record.id for record in records if not len(record.seq)]
+empty = dict.fromkeys(record.id for record in records if not has_residues(record))
 if empty:
     warnings.append('Dropped ' + str(len(empty)) + ' empty sequence(s): ' + ', '.join(empty))
-    embedded = [text for record, text in zip(records, embedded) if len(record.seq)]
-    records = [record for record in records if len(record.seq)]
+    embedded = [text for record, text in zip(records, embedded) if has_residues(record)]
+    records = [record for record in records if has_residues(record)]
     if not records:
         sys.exit('No sequence in --sequences has any residue.')
 sequence_ids = [record.id for record in records]

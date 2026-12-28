@@ -122,7 +122,7 @@ So the export errs towards leaving a correctly labelled sequence out, which can 
 </details>
 
 `export/` holds everything the pipeline produces for use after the run.
-The exported sequences are the ones that passed every check that ran, and with `--run_unseparable` also the flagged ones kept because the marker cannot [separate their species](#species-the-marker-cannot-separate) from the neighbour, at most N per species, ranked by weight times length; with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
+The exported sequences are the ones that passed every check that ran, and with `--run_unseparable` also the flagged ones kept because the marker cannot [separate their species](#species-the-marker-cannot-separate) from the neighbour, at most N per species, ranked by weight times length (length alone with `--skip_clustering`); with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
 See [Reference export](usage.md#reference-export) and [Reference for phylogenetic placement](usage.md#reference-for-phylogenetic-placement) in the usage documentation for how the sequences are chosen and how the reference phylogeny is built.
 
 ## Input preparation
@@ -158,6 +158,7 @@ The taxonomy comes from the `--taxonomy` file when one is given.
 Without it, it is read from the sequence headers, as in GTDB files (`>id taxonomy;string`).
 Empty or placeholder ranks at the end of a lineage (such as `s__`, `;;` or a name matching `--unresolved_rank_pattern`) are removed, so a sequence annotated only to genus ends at the genus.
 Sequences without any annotation are dropped, with a warning.
+So are sequences that are empty or have only gaps.
 
 Characters that some tools cannot handle (any character other than letters, digits, `_`, `.`, `-`, `|` and `/`) are replaced with `_` in the names of both the taxonomy and the sequences.
 These are the names used in all later files, except the `*.general.fna.gz` files in [`export/`](#export), which keep the original headers.
@@ -255,6 +256,8 @@ See the [VSEARCH manual](https://github.com/torognes/vsearch) for all columns.
   - `*.representatives.fasta`: one sequence per pair of cluster and taxon, the representatives.
   - `*.representatives.tax`: the taxonomy of the representatives.
   - `*.selection.tsv`: every sequence that was considered, its score and whether it was chosen.
+  - `*.excluded.tsv`: the sequences that VSEARCH left out because of its [length limits](usage/weighted_clustering.md#sequence-length-limits), with their length without gaps (columns `seq_name` and `length`).
+  - `*.warnings.txt`: the number and names of the sequences left out, which is also shown as a warning in the log; empty if there are none.
 
 </details>
 
@@ -284,7 +287,7 @@ They are skipped with `--skip_raxtax`.
 <summary>Output files</summary>
 
 - `raxtaxformat/`
-  - `*.raxtax.fasta`: the sequences without gaps, with headers in raxtax's format, `>id;tax=<lineage>;`.
+  - `*.raxtax.fasta`: the sequences without gaps, with headers in raxtax's format, `>id;tax=<lineage>;`. A comma inside a name is written `%2C`, and a `%` `%25`, here and in `raxtax.out`, because raxtax separates the ranks by commas.
 
 </details>
 
@@ -534,6 +537,7 @@ A sequence whose flag differs higher up, at the genus or above, is left out of t
 The species is the lineage the sequence has in the taxonomy given to the placement, not the text of `original_label`.
 For a lineage that stops above the species, the last rank of the lineage is the rank that counts, and the neighbour is named to that rank.
 Only the placement's flags are looked at: a sequence that raxtax flagged stays out of the [export](#export), which with the default `--raxtax_filter_rank` concerns flags above the species.
+With `--raxtax_filter_rank 1`, raxtax can flag sequences of such species before the placement, with a confidence of at least `--raxtax_min_confidence`, and those are not kept.
 After the clustering, a species with many near-identical sequences may have fewer than `--unseparable_min_placed` placed sequences, and its flagged sequences are then left out.
 A species with few sequences, but at least `--unseparable_min_placed` placed, that are all mislabelled towards the same species looks the same as a pair the marker cannot separate, and is kept for export as well.
 

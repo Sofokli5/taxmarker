@@ -81,7 +81,7 @@ nextflow_process {
 
     }
 
-    test("taxmarker - external taxonomy file, no embedded text, no warning") {
+    test("taxmarker - external taxonomy file, no embedded text, no warning about it") {
 
         when {
             process {
@@ -103,7 +103,8 @@ nextflow_process {
 
             assertAll(
                 { assert taxonomy.contains('SeqGood1\tBacteria;PhylumA;ClassA') },
-                { assert path(process.out.warnings[0][1]).text.trim().isEmpty() },
+                // SeqBad2 is only gaps. No other warning.
+                { assert path(process.out.warnings[0][1]).text.trim() == 'Dropped 1 empty sequence(s): SeqBad2' },
             )
         }
 
@@ -232,6 +233,69 @@ nextflow_process {
                 { assert lines.contains('Empty\tBacteria;PhylumA;ClassA') },
                 { assert lines.contains('Spaces\tBacteria;PhylumA') },
                 { assert lines.contains('Interior\td__A;p__B;c__;o__O;f__F') },
+            )
+        }
+
+    }
+
+    test("taxmarker - spaces around the ranks are removed, spaces inside a name kept") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/prepareinput_spaced")
+                dir.mkdirs()
+                def tax = file("\${dir}/spaced.tax")
+                // The same species, separated by '; ' and by ';'.
+                tax.text = 'S1\\td__Bacteria; p__P; c__C; o__O; f__F; g__Gx; s__Gx alpha\\n' +
+                    'S2\\td__Bacteria;p__P;c__C;o__O;f__F;g__Gx;s__Gx alpha\\n' +
+                    'S3\\t d__Bacteria ;p__P; ; o__O; s__ \\n'
+                def seqs = file("\${dir}/spaced.fasta")
+                seqs.text = '>S1\\nACGT\\n>S2\\nACGT\\n>S3\\nACGT\\n'
+                input[0] = [ [ id:'prepareinput_test' ], tax, seqs ]
+                input[1] = params.unresolved_rank_pattern
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.taxonomy[0][1]).readLines() == [
+                    'S1\td__Bacteria;p__P;c__C;o__O;f__F;g__Gx;s__Gx alpha',
+                    'S2\td__Bacteria;p__P;c__C;o__O;f__F;g__Gx;s__Gx alpha',
+                    // The empty rank inside the lineage keeps its place.
+                    'S3\td__Bacteria;p__P;;o__O',
+                ] }
+            )
+        }
+
+    }
+
+    test("taxmarker - embedded taxonomy - spaces around the ranks are removed") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/prepareinput_spaced_embedded")
+                dir.mkdirs()
+                def seqs = file("\${dir}/spaced.fasta")
+                seqs.text = '>S1 d__Bacteria; p__P; g__Gx; s__Gx alpha [locus_tag=x]\\nACGT\\n' +
+                    // A name in brackets is no [key=value] block.
+                    '>S2 Bacteria; [Clostridium]; [Clostridium] innocuum [locus_tag=x] [contig_len=9]\\nACGT\\n'
+                input[0] = [ [ id:'prepareinput_test' ], [], seqs ]
+                input[1] = params.unresolved_rank_pattern
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.taxonomy[0][1]).readLines() == [
+                    'S1\td__Bacteria;p__P;g__Gx;s__Gx alpha',
+                    'S2\tBacteria;[Clostridium];[Clostridium] innocuum',
+                ] }
             )
         }
 
@@ -874,6 +938,35 @@ nextflow_process {
                     'Dropped 1 empty sequence(s): SeqC',
                 ] },
                 // Without the empty one, all sequences have one length.
+                { assert process.out.aligned[0][1] == 'true' },
+            )
+        }
+
+    }
+
+    test("taxmarker - a sequence of only gaps is dropped as empty, with a warning") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/prepareinput_allgap")
+                dir.mkdirs()
+                def tax = file("\${dir}/allgap.tax")
+                tax.text = 'S1\\tA;B\\nGaps\\tA;C\\nUnknown\\tA;D\\n'
+                def seqs = file("\${dir}/allgap.fasta")
+                seqs.text = '>S1\\nAC-GT\\n>Gaps\\n--.~-\\n>Unknown\\nNN-NN\\n'
+                input[0] = [ [ id:'prepareinput_test' ], tax, seqs ]
+                input[1] = params.unresolved_rank_pattern
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.sequences[0][1]).readLines().findAll { it.startsWith('>') } == [ '>S1', '>Unknown' ] },
+                { assert path(process.out.taxonomy[0][1]).readLines() == [ 'S1\tA;B', 'Unknown\tA;D' ] },
+                { assert path(process.out.warnings[0][1]).text.contains('Dropped 1 empty sequence(s): Gaps') },
                 { assert process.out.aligned[0][1] == 'true' },
             )
         }
